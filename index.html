@@ -1,0 +1,1747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Floor Schedule</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-2: #273449;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --success: #10b981;
+    --danger: #ef4444;
+    --warn: #f59e0b;
+
+    /* Printable Paper Colors */
+    --paper-bg: #ffffff;
+    --paper-ink: #111827;
+    --paper-muted: #6b7280;
+    --paper-border: #cbd5e1;
+    --paper-header-bg: #1e293b;
+    --paper-header-ink: #ffffff;
+    --paper-date-bg: #f1f5f9;
+    --paper-holiday-bg: #fef2f2;
+    --paper-holiday-ink: #991b1b;
+    --paper-out-bg: #f8fafc;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ================= TOP NAVIGATION & TOOLBAR ================= */
+  .app-shell {
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 16px 20px 40px;
+  }
+
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-bottom: 14px;
+  }
+
+  .brand-tabs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .tab-btn {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid transparent;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .tab-btn:hover { color: var(--text); background: var(--surface-2); }
+  .tab-btn.active {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  select, input[type="text"], input[type="date"] {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 13.5px;
+    font-weight: 500;
+    outline: none;
+  }
+  select:focus, input:focus { border-color: var(--accent); }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 13px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+  .btn:hover { background: #334155; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-hover); }
+
+  .btn-print { background: #0ea5e9; border-color: #0ea5e9; color: #fff; }
+  .btn-print:hover { background: #0284c7; }
+
+  .btn-locked { background: rgba(239, 68, 68, 0.18); border-color: rgba(239, 68, 68, 0.55); color: #fca5a5; }
+  .btn-unlocked { background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.5); color: #6ee7b7; }
+
+  .btn-danger { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
+  .btn-danger:hover { background: rgba(239, 68, 68, 0.28); }
+
+  /* ================= FAIRNESS SUMMARY BAR ================= */
+  .summary-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 16px;
+    font-size: 12.5px;
+  }
+  .summary-label {
+    color: var(--muted);
+    font-weight: 600;
+    margin-right: 4px;
+  }
+  .agent-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px 9px;
+    color: var(--text);
+  }
+  .agent-pill .cnt {
+    background: var(--surface-2);
+    color: #93c5fd;
+    font-weight: 700;
+    border-radius: 999px;
+    padding: 1px 6px;
+    font-size: 11.5px;
+  }
+  .agent-pill.zero {
+    border-color: rgba(245, 158, 11, 0.6);
+    color: #fde68a;
+  }
+  .agent-pill.zero .cnt {
+    background: rgba(245, 158, 11, 0.25);
+    color: #fde68a;
+  }
+  .agent-pill.locked-pill .cnt {
+    background: rgba(16, 185, 129, 0.2);
+    color: #6ee7b7;
+  }
+
+  /* ================= PRINTABLE CALENDAR PAPER ================= */
+  .paper-wrap {
+    display: flex;
+    justify-content: center;
+  }
+
+  .calendar-paper {
+    width: 100%;
+    max-width: 1120px;
+    background: var(--paper-bg);
+    color: var(--paper-ink);
+    border-radius: 10px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    padding: 24px 26px 18px;
+  }
+
+  .cal-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    border-bottom: 2.5px solid var(--paper-ink);
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+  }
+
+  .cal-title {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--paper-ink);
+  }
+
+  .cal-subtitle {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--paper-muted);
+    letter-spacing: 0.02em;
+  }
+
+  .cal-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    border: 1.5px solid #94a3b8;
+  }
+
+  .cal-table thead th {
+    background: var(--paper-header-bg);
+    color: var(--paper-header-ink);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 8px 6px;
+    text-align: center;
+    border: 1px solid #334155;
+  }
+
+  .cal-table thead th.shift-col-hdr {
+    width: 104px;
+  }
+
+  /* Week rows: clean outer & vertical borders, ZERO horizontal borders between names */
+  .cal-table td {
+    border-left: 1px solid var(--paper-border);
+    border-right: 1px solid var(--paper-border);
+    vertical-align: top;
+    padding: 0;
+  }
+
+  .week-row td {
+    border-top: 1.5px solid #94a3b8;
+    border-bottom: 1.5px solid #94a3b8;
+  }
+
+  .shift-legend-cell {
+    background: #f8fafc;
+    width: 104px;
+    padding: 0 !important;
+  }
+
+  .date-strip {
+    height: 26px;
+    line-height: 26px;
+    padding: 0 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    background: var(--paper-date-bg);
+    color: #1e293b;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .shift-legend-cell .date-strip {
+    background: #e2e8f0;
+    color: #475569;
+    justify-content: center;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .holiday-badge {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--paper-holiday-ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-left: 6px;
+  }
+
+  .day-shifts {
+    display: flex;
+    flex-direction: column;
+    padding: 4px 0;
+    min-height: 82px;
+    justify-content: center;
+  }
+
+  .shift-time-row {
+    height: 25px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: #475569;
+  }
+
+  .shift-slot {
+    height: 25px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 6px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--paper-ink);
+    cursor: pointer;
+    border-radius: 4px;
+    margin: 0 4px;
+    transition: background 0.12s ease;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .shift-slot:hover {
+    background: #eff6ff;
+  }
+
+  .cal-locked .shift-slot {
+    cursor: default;
+  }
+  .cal-locked .shift-slot:hover {
+    background: transparent;
+  }
+
+  .day-cell.out-of-month {
+    background: var(--paper-out-bg);
+  }
+  .day-cell.out-of-month .date-strip {
+    background: var(--paper-out-bg);
+    color: #cbd5e1;
+  }
+  .day-cell.out-of-month .shift-slot {
+    cursor: default;
+    pointer-events: none;
+  }
+
+  .day-cell.is-holiday {
+    background: var(--paper-holiday-bg);
+  }
+  .day-cell.is-holiday .date-strip {
+    background: #fee2e2;
+    color: var(--paper-holiday-ink);
+  }
+
+  .shift-slot.val-closed {
+    color: var(--paper-holiday-ink);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  .shift-slot.val-noshift {
+    color: #9ca3af;
+    font-style: italic;
+    font-size: 11.5px;
+  }
+
+  .shift-slot.val-timeoff {
+    color: #b45309;
+    font-style: italic;
+  }
+
+  .shift-slot.val-unfilled {
+    background: #fef3c7;
+    color: #92400e;
+    font-weight: 700;
+  }
+
+  .cal-footer {
+    margin-top: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+    color: var(--paper-muted);
+  }
+
+  /* ================= ROSTER & HOLIDAYS PANELS ================= */
+  .panel {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+  }
+  .panel.active { display: block; }
+
+  .panel-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .roster-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+
+  .roster-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .roster-table th {
+    background: var(--bg);
+    color: var(--muted);
+    text-align: left;
+    padding: 10px 10px;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  .roster-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid rgba(51, 65, 85, 0.6);
+    vertical-align: middle;
+  }
+
+  .roster-table tr:hover td { background: rgba(255, 255, 255, 0.02); }
+  .roster-table tr.is-active-row td { background: rgba(59, 130, 246, 0.06); }
+
+  .chip-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .chip {
+    background: var(--bg);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 3px 7px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.12s ease;
+  }
+  .chip:hover { border-color: #64748b; color: var(--text); }
+  .chip.on {
+    background: rgba(239, 68, 68, 0.22);
+    border-color: #ef4444;
+    color: #fecaca;
+  }
+  .chip.lock-on {
+    background: rgba(16, 185, 129, 0.22);
+    border-color: #10b981;
+    color: #a7f3d0;
+  }
+
+  .date-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(239, 68, 68, 0.2);
+    border: 1px solid rgba(239, 68, 68, 0.5);
+    color: #fecaca;
+    border-radius: 6px;
+    padding: 2px 6px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .date-chip button {
+    background: none;
+    border: none;
+    color: inherit;
+    cursor: pointer;
+    padding: 0;
+    font-size: 13px;
+    line-height: 1;
+  }
+
+  .date-add-input {
+    padding: 3px 6px !important;
+    font-size: 11.5px !important;
+    width: 122px;
+  }
+
+  /* ================= MODAL & CELL PICKER ================= */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.72);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+
+  .modal-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    width: 100%;
+    max-width: 380px;
+    padding: 18px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  }
+  .modal-card h3 {
+    margin: 0 0 6px;
+    font-size: 16px;
+  }
+  .modal-sub {
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 14px;
+  }
+  .picker-list {
+    max-height: 290px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-bottom: 12px;
+  }
+  .picker-item {
+    text-align: left;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .picker-item:hover { border-color: var(--accent); background: var(--surface-2); }
+  .picker-item.selected { border-color: var(--accent); background: rgba(59, 130, 246, 0.22); }
+  .picker-item.special { color: #fde68a; }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  /* ================= TOAST ================= */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #0f172a;
+    color: #f8fafc;
+    border: 1px solid #334155;
+    border-left: 4px solid var(--accent);
+    padding: 11px 16px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 500;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: all 0.2s ease;
+    z-index: 1200;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* ================= PERFECT US LETTER PRINT STYLES ================= */
+  @page {
+    size: letter landscape;
+    margin: 0.38in;
+  }
+
+  @media print {
+    html, body {
+      background: #ffffff !important;
+      color: #000000 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    .no-print {
+      display: none !important;
+    }
+
+    .app-shell {
+      max-width: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+
+    .paper-wrap {
+      display: block !important;
+    }
+
+    .calendar-paper {
+      max-width: none !important;
+      width: 100% !important;
+      box-shadow: none !important;
+      border-radius: 0 !important;
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+
+    .cal-header {
+      margin-bottom: 10px !important;
+      padding-bottom: 6px !important;
+    }
+
+    .cal-title {
+      font-size: 21pt !important;
+    }
+
+    .cal-table {
+      width: 100% !important;
+      page-break-inside: avoid !important;
+    }
+
+    .week-row {
+      page-break-inside: avoid !important;
+    }
+
+    .day-shifts {
+      min-height: 76px !important;
+      padding: 3px 0 !important;
+    }
+
+    .shift-slot, .shift-time-row {
+      height: 23px !important;
+      font-size: 10.5pt !important;
+    }
+
+    .date-strip {
+      height: 22px !important;
+      line-height: 22px !important;
+      font-size: 9.5pt !important;
+    }
+
+    .cal-footer {
+      margin-top: 8px !important;
+      font-size: 9.5pt !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- TOPBAR -->
+  <div class="topbar no-print">
+    <div class="brand-tabs">
+      <button class="tab-btn active" data-tab="calendar">📅 Calendar</button>
+      <button class="tab-btn" data-tab="roster">👥 Roster &amp; Exclusions</button>
+      <button class="tab-btn" data-tab="holidays">🏛️ Holidays</button>
+    </div>
+
+    <div class="controls">
+      <select id="monthSelect" aria-label="Month"></select>
+      <select id="yearSelect" aria-label="Year"></select>
+      <button id="lockBtn" class="btn btn-unlocked" title="Lock or unlock this month">🔓 Unlocked</button>
+      <button id="generateBtn" class="btn btn-primary">✨ Generate Schedule</button>
+      <button id="clearBtn" class="btn btn-danger">Clear</button>
+      <button id="printBtn" class="btn btn-print">🖨️ Print</button>
+    </div>
+  </div>
+
+  <!-- CALENDAR VIEW -->
+  <div id="tab-calendar">
+    <div id="summaryBar" class="summary-bar no-print"></div>
+
+    <div class="paper-wrap">
+      <div id="calendarPaper" class="calendar-paper">
+        <div class="cal-header">
+          <h1 id="calTitle" class="cal-title">FLOOR SCHEDULE • JANUARY 2027</h1>
+          <div id="calSubtitle" class="cal-subtitle">Monday – Friday • 10:00 AM – 4:00 PM</div>
+        </div>
+
+        <table class="cal-table" id="calTable">
+          <thead>
+            <tr>
+              <th class="shift-col-hdr">Shift</th>
+              <th>Monday</th>
+              <th>Tuesday</th>
+              <th>Wednesday</th>
+              <th>Thursday</th>
+              <th>Friday</th>
+            </tr>
+          </thead>
+          <tbody id="calBody"></tbody>
+        </table>
+
+        <div class="cal-footer">
+          <div id="calFooterLeft"></div>
+          <div id="calFooterRight"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROSTER VIEW -->
+  <div id="tab-roster" class="panel no-print">
+    <div class="panel-toolbar">
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <input type="text" id="rosterSearch" placeholder="Search agents..." style="width:210px;" />
+        <button id="filterCheckedBtn" class="btn">Show Only Checked Names</button>
+        <button id="addAgentBtn" class="btn btn-primary">+ Add Agent</button>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button id="resetNamesBtn" class="btn btn-danger">Reset Names for New Month</button>
+        <button id="exportBtn" class="btn" title="Download backup JSON">Export Backup</button>
+        <button id="importBtn" class="btn" title="Restore backup JSON">Import Backup</button>
+        <input type="file" id="importFile" accept=".json" style="display:none;" />
+      </div>
+    </div>
+
+    <div class="roster-table-wrap">
+      <table class="roster-table">
+        <thead>
+          <tr>
+            <th style="width:58px; text-align:center;">Active</th>
+            <th>Agent Name</th>
+            <th>Exclude Days</th>
+            <th>Exclude Shifts</th>
+            <th>Exclude Dates</th>
+            <th style="text-align:center;">Wed 12–4 Lock</th>
+            <th style="text-align:center; width:64px;">Shifts</th>
+            <th style="width:44px;"></th>
+          </tr>
+        </thead>
+        <tbody id="rosterBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- HOLIDAYS VIEW -->
+  <div id="tab-holidays" class="panel no-print">
+    <div class="panel-toolbar">
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <input type="date" id="newHolidayDate" />
+        <input type="text" id="newHolidayName" placeholder="Holiday / Closure Name" style="width:220px;" />
+        <button id="addHolidayBtn" class="btn btn-primary">+ Add Closure Date</button>
+      </div>
+      <div style="color:var(--muted); font-size:13px;">
+        Observed holidays automatically mark the calendar as <strong>Office Closed</strong>.
+      </div>
+    </div>
+
+    <div class="roster-table-wrap">
+      <table class="roster-table">
+        <thead>
+          <tr>
+            <th style="width:150px;">Observed Date</th>
+            <th>Holiday Name</th>
+            <th style="width:70px; text-align:right;">Remove</th>
+          </tr>
+        </thead>
+        <tbody id="holidaysBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- CELL PICKER MODAL -->
+<div id="pickerModal" class="modal-backdrop no-print">
+  <div class="modal-card">
+    <h3 id="pickerTitle">Assign Shift</h3>
+    <div id="pickerSub" class="modal-sub"></div>
+    <div id="pickerList" class="picker-list"></div>
+    <div class="modal-actions">
+      <button id="pickerCancel" class="btn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM / ALERT MODAL -->
+<div id="dialogModal" class="modal-backdrop no-print">
+  <div class="modal-card">
+    <h3 id="dialogTitle">Confirm</h3>
+    <div id="dialogMessage" class="modal-sub" style="white-space:pre-line; line-height:1.45;"></div>
+    <div id="dialogInputWrap" style="display:none; margin-bottom:10px;">
+      <input type="text" id="dialogInput" style="width:100%;" placeholder="Full Name" />
+    </div>
+    <div class="modal-actions">
+      <button id="dialogCancel" class="btn">Cancel</button>
+      <button id="dialogOk" class="btn btn-primary">OK</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast no-print"></div>
+
+<script>
+(() => {
+  const STORAGE_KEY = 'floor_schedule_app_v1';
+  const MONTHS = [
+    'January','February','March','April','May','June',
+    'July','August','September','October','November','December'
+  ];
+  const SHORT_MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const DAY_NAMES = ['Monday','Tuesday','Wednesday','Thursday','Friday'];
+  const DAY_SHORT = ['Mon','Tue','Wed','Thu','Fri'];
+  const SHIFT_LABELS = ['10:00 – 12:00', '12:00 – 2:00', '2:00 – 4:00'];
+  const SHIFT_SHORT = ['10–12', '12–2', '2–4'];
+  const OPTIMIZER_TRIALS = 250;
+
+  const DEFAULT_ROSTER = [{"id": "ag_1", "name": "Dana Abate", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_2", "name": "Cathy Agan", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_3", "name": "Jessica Andrews", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_4", "name": "Bob Badolato", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_5", "name": "Mary Ball", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_6", "name": "Claire Barone", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_7", "name": "Mary Beale", "active": true, "excludeDays": ["Monday", "Friday"], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_8", "name": "Lavinia Beulah", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_9", "name": "Elizabeth Bewley", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_10", "name": "Genevieve Biscardi", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_11", "name": "Laura Blenman", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_12", "name": "Nadia Botros", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_13", "name": "Fred Brenes", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_14", "name": "Mark Bruton", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_15", "name": "Patricia Cardamone", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_16", "name": "Joanne Carey-Stewart", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_17", "name": "Alison Centrone", "active": true, "excludeDays": ["Monday"], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_18", "name": "Adria Charles", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_19", "name": "Shelby Charles", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_20", "name": "Carly Childers", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_21", "name": "Alexis Cicala", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_22", "name": "Andrea Connors", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_23", "name": "Michael Jr Contino", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_24", "name": "Mike Contino", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_25", "name": "Grace Cortellini", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_26", "name": "Steve D'Antonio", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_27", "name": "June Duffy", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_28", "name": "Tricia Endres", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_29", "name": "Perri Evanson", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_30", "name": "Paula Ferrara-Garcia", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_31", "name": "JoAnn Furey", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_32", "name": "Pam Gabriel", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_33", "name": "Sherry Gallo", "active": true, "excludeDays": ["Monday", "Tuesday", "Thursday", "Friday"], "excludeShifts": [], "excludeDates": [], "wedLock": true}, {"id": "ag_34", "name": "Fernando Gallard", "active": true, "excludeDays": [], "excludeShifts": [1, 2], "excludeDates": [], "wedLock": false}, {"id": "ag_35", "name": "Becky Hansen", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_36", "name": "Chrissy Higgins", "active": true, "excludeDays": [], "excludeShifts": [0, 1], "excludeDates": [], "wedLock": false}, {"id": "ag_37", "name": "Sandy Hoban", "active": true, "excludeDays": ["Monday"], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_38", "name": "Suzy Hoyle", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_39", "name": "Hugo Hur", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_40", "name": "Carmine Iaccarino", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_41", "name": "Marisa Kaneda", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_42", "name": "Lee Kernen", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_43", "name": "Alyssa Kintsche", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_44", "name": "Candace Lawson", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_45", "name": "Norie Lessig", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_46", "name": "Jeanne Maillet", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_47", "name": "Caitlin Manzo", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_48", "name": "Charlotte Martin", "active": true, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_49", "name": "Anita Martinelli", "active": true, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_50", "name": "Janis Martinicchio", "active": true, "excludeDays": ["Wednesday", "Tuesday", "Friday"], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_51", "name": "J. Vince May", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_52", "name": "Sandra McCulley", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_53", "name": "Lana Morelli", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_54", "name": "Allegra Muhammad", "active": true, "excludeDays": ["Monday", "Wednesday", "Friday"], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_55", "name": "Sue Olshefski", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_56", "name": "Susan Orloff", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_57", "name": "Phyllis Palo", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_58", "name": "Jamilah Perry", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_59", "name": "Reuben Rath", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_60", "name": "Rayme Rempfer", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_61", "name": "Nicole Ritchie", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_62", "name": "Lynn Romolini", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_63", "name": "Nicolas Romolini", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_64", "name": "Christopher Rose", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_65", "name": "Melinda Rose", "active": true, "excludeDays": ["Tuesday", "Thursday"], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_66", "name": "Matt Russo", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_67", "name": "Carolyn Sabatelli", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_68", "name": "Lisa Schatz", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_69", "name": "Gary Scheivert", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_70", "name": "Kurt Scheivert", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_71", "name": "Saundra Shepard", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_72", "name": "Michael Spennato", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_73", "name": "Gwen Skalish", "active": true, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_74", "name": "Steven Skalish", "active": true, "excludeDays": [], "excludeShifts": [0, 2], "excludeDates": [], "wedLock": false}, {"id": "ag_75", "name": "Dylan Terenick", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_76", "name": "Calvin Tran", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_77", "name": "Cheri Turnquest", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_78", "name": "Justice Wallace", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_79", "name": "Lee Warren", "active": true, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_80", "name": "Jeff Webb", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_81", "name": "Donna Wheaton", "active": true, "excludeDays": ["Monday", "Tuesday", "Thursday"], "excludeShifts": [0], "excludeDates": [], "wedLock": false}, {"id": "ag_82", "name": "Barry Wright", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_83", "name": "Matthew Zaiss", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_84", "name": "Katherine Zimmerman", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}];
+  const DEFAULT_HOLIDAYS = {"2026-01-01": "New Year's Day", "2026-01-19": "MLK Jr. Day", "2026-02-16": "Presidents' Day", "2026-05-25": "Memorial Day", "2026-06-19": "Juneteenth", "2026-07-03": "Independence Day", "2026-09-07": "Labor Day", "2026-10-12": "Columbus Day", "2026-11-11": "Veterans Day", "2026-11-26": "Thanksgiving", "2026-12-25": "Christmas Day", "2027-01-01": "New Year's Day", "2027-01-18": "MLK Jr. Day", "2027-02-15": "Presidents' Day", "2027-05-31": "Memorial Day", "2027-06-18": "Juneteenth", "2027-07-05": "Independence Day", "2027-09-06": "Labor Day", "2027-10-11": "Columbus Day", "2027-11-11": "Veterans Day", "2027-11-25": "Thanksgiving", "2027-12-24": "Christmas Day", "2027-12-31": "New Year's Day", "2028-01-17": "MLK Jr. Day", "2028-02-21": "Presidents' Day", "2028-05-29": "Memorial Day", "2028-06-19": "Juneteenth", "2028-07-04": "Independence Day", "2028-09-04": "Labor Day", "2028-10-09": "Columbus Day", "2028-11-10": "Veterans Day", "2028-11-23": "Thanksgiving", "2028-12-25": "Christmas Day", "2029-01-01": "New Year's Day", "2029-01-15": "MLK Jr. Day", "2029-02-19": "Presidents' Day", "2029-05-28": "Memorial Day", "2029-06-19": "Juneteenth", "2029-07-04": "Independence Day", "2029-09-03": "Labor Day", "2029-10-08": "Columbus Day", "2029-11-12": "Veterans Day", "2029-11-22": "Thanksgiving", "2029-12-25": "Christmas Day", "2030-01-01": "New Year's Day", "2030-01-21": "MLK Jr. Day", "2030-02-18": "Presidents' Day", "2030-05-27": "Memorial Day", "2030-06-19": "Juneteenth", "2030-07-04": "Independence Day", "2030-09-02": "Labor Day", "2030-10-14": "Columbus Day", "2030-11-11": "Veterans Day", "2030-11-28": "Thanksgiving", "2030-12-25": "Christmas Day"};
+
+  // ================= STATE =================
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.roster)) return parsed;
+      }
+    } catch (e) {}
+    return {
+      month: 0,      // January
+      year: 2027,
+      roster: JSON.parse(JSON.stringify(DEFAULT_ROSTER)),
+      holidays: JSON.parse(JSON.stringify(DEFAULT_HOLIDAYS)),
+      schedules: {}, // key "YYYY-MM" -> { "YYYY-MM-DD": [s0, s1, s2] }
+      locks: {},     // key "YYYY-MM" -> boolean
+      onlyChecked: false
+    };
+  }
+
+  let state = loadState();
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function monthKey(y = state.year, m = state.month) {
+    return `${y}-${String(m + 1).padStart(2, '0')}`;
+  }
+
+  function formatIso(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function getMonthGridWeeks(year, month) {
+    // Build Mon-Fri weeks covering every weekday in the month (4, 5, or 6 weeks as needed)
+    const firstOfMonth = new Date(year, month, 1);
+    const lastOfMonth = new Date(year, month + 1, 0);
+
+    // Find Monday of the first week containing a weekday of this month
+    let start = new Date(firstOfMonth);
+    const dow = start.getDay();
+    if (dow === 0) start.setDate(2);        // Sun -> Mon the 2nd
+    else if (dow === 6) start.setDate(3);   // Sat -> Mon the 3rd
+    else start.setDate(1 - (dow - 1));      // Tue-Fri -> preceding Monday
+
+    const weeks = [];
+    let cursor = new Date(start);
+    while (true) {
+      const week = [];
+      let hasAnyInMonth = false;
+      for (let d = 0; d < 5; d++) {
+        const dt = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + d);
+        const inMonth = dt.getMonth() === month;
+        if (inMonth) hasAnyInMonth = true;
+        week.push({
+          date: dt,
+          iso: formatIso(dt),
+          inMonth,
+          dayIdx: d,
+          dayName: DAY_NAMES[d]
+        });
+      }
+      if (!hasAnyInMonth && weeks.length > 0) break;
+      weeks.push(week);
+      cursor.setDate(cursor.getDate() + 7);
+      if (cursor > lastOfMonth && weeks.length >= 4) break;
+    }
+    return weeks;
+  }
+
+  function getCurrentMonthData() {
+    const key = monthKey();
+    if (!state.schedules[key]) state.schedules[key] = {};
+    return state.schedules[key];
+  }
+
+  function isCurrentLocked() {
+    return Boolean(state.locks[monthKey()]);
+  }
+
+  function isHoliday(iso) {
+    return Object.prototype.hasOwnProperty.call(state.holidays, iso) ? state.holidays[iso] : null;
+  }
+
+  function computeShiftCounts() {
+    const counts = {};
+    state.roster.forEach(a => { counts[a.name] = 0; });
+    const weeks = getMonthGridWeeks(state.year, state.month);
+    const data = getCurrentMonthData();
+
+    weeks.forEach(week => {
+      week.forEach(day => {
+        if (!day.inMonth) return;
+        const slots = data[day.iso] || ['', '', ''];
+        slots.forEach(name => {
+          if (name && Object.prototype.hasOwnProperty.call(counts, name)) {
+            counts[name]++;
+          }
+        });
+      });
+    });
+    return counts;
+  }
+
+  // ================= 250-TRIAL EQUITABLE GENERATOR =================
+  function generateSchedule() {
+    if (isCurrentLocked()) {
+      showAlert('Schedule is Locked', 'Click "🔒 Locked" at the top to unlock this month before generating a new schedule.');
+      return;
+    }
+
+    const activeAgents = state.roster.filter(a => a.active);
+    if (activeAgents.length === 0) {
+      showAlert('No Active Agents', 'Open the "Roster & Exclusions" tab and check at least one Active agent first.');
+      return;
+    }
+
+    const poolAgents = activeAgents.filter(a => !a.wedLock);
+    const wedLockAgent = activeAgents.find(a => a.wedLock) || null;
+    const weeks = getMonthGridWeeks(state.year, state.month);
+    const data = getCurrentMonthData();
+
+    // Baseline trackers from pre-existing / locked slots
+    const base = {
+      total: {},
+      weekCounts: weeks.map(() => ({})),
+      workedDay: weeks.map(() => Array.from({ length: 5 }, () => new Set())),
+      dayCounts: {},
+      shiftCounts: {},
+      lastWeekOnDay: {},
+      lastAbsDay: {}
+    };
+
+    activeAgents.forEach(a => {
+      base.total[a.name] = 0;
+      base.dayCounts[a.name] = [0, 0, 0, 0, 0];
+      base.shiftCounts[a.name] = [0, 0, 0];
+      base.lastWeekOnDay[a.name] = [-9, -9, -9, -9, -9];
+      base.lastAbsDay[a.name] = -99;
+      weeks.forEach((_, wi) => { base.weekCounts[wi][a.name] = 0; });
+    });
+
+    const recordBase = (name, wi, di, si) => {
+      if (base.total[name] === undefined) return;
+      base.total[name]++;
+      base.weekCounts[wi][name]++;
+      base.workedDay[wi][di].add(name);
+      base.dayCounts[name][di]++;
+      base.shiftCounts[name][si]++;
+      base.lastWeekOnDay[name][di] = wi;
+      base.lastAbsDay[name] = wi * 7 + di;
+    };
+
+    const openSlots = [];
+
+    weeks.forEach((week, wi) => {
+      week.forEach((day, di) => {
+        if (!day.inMonth) return;
+        const hol = isHoliday(day.iso);
+        if (hol) {
+          data[day.iso] = ['', 'Office Closed', ''];
+          return;
+        }
+
+        if (!Array.isArray(data[day.iso]) || data[day.iso].length !== 3) {
+          data[day.iso] = ['', '', ''];
+        }
+
+        // Clear stale Office Closed if holiday was removed
+        for (let si = 0; si < 3; si++) {
+          if (data[day.iso][si] === 'Office Closed') data[day.iso][si] = '';
+        }
+
+        // Apply standing Wed 12-4 Lock
+        if (di === 2 && wedLockAgent && !wedLockAgent.excludeDates.includes(day.iso)) {
+          if (!data[day.iso][1]) data[day.iso][1] = wedLockAgent.name;
+          if (!data[day.iso][2]) data[day.iso][2] = wedLockAgent.name;
+        }
+
+        for (let si = 0; si < 3; si++) {
+          const existing = (data[day.iso][si] || '').trim();
+          if (existing) {
+            recordBase(existing, wi, di, si);
+          } else {
+            openSlots.push({ wi, di, si, iso: day.iso, dayName: day.dayName });
+          }
+        }
+      });
+    });
+
+    if (openSlots.length > 0 && poolAgents.length > 0) {
+      let bestTrial = null;
+      let bestPenalty = Infinity;
+
+      for (let t = 0; t < OPTIMIZER_TRIALS; t++) {
+        const trial = runFairnessTrial(openSlots, poolAgents, base);
+        if (trial.penalty < bestPenalty) {
+          bestPenalty = trial.penalty;
+          bestTrial = trial;
+          if (bestPenalty === 0) break;
+        }
+      }
+
+      if (bestTrial) {
+        bestTrial.assignments.forEach(({ iso, si, name }) => {
+          if (!data[iso]) data[iso] = ['', '', ''];
+          data[iso][si] = name;
+        });
+      }
+    }
+
+    saveState();
+    renderAll();
+    showToast(`Generated balanced schedule for ${MONTHS[state.month]} ${state.year}.`);
+  }
+
+  function runFairnessTrial(openSlots, poolAgents, base) {
+    const total = { ...base.total };
+    const weekCounts = base.weekCounts.map(w => ({ ...w }));
+    const workedDay = base.workedDay.map(w => w.map(s => new Set(s)));
+    const dayCounts = {};
+    const shiftCounts = {};
+    const lastWeekOnDay = {};
+    Object.keys(base.dayCounts).forEach(k => {
+      dayCounts[k] = base.dayCounts[k].slice();
+      shiftCounts[k] = base.shiftCounts[k].slice();
+      lastWeekOnDay[k] = base.lastWeekOnDay[k].slice();
+    });
+    const lastAbsDay = { ...base.lastAbsDay };
+
+    let penalty = 0;
+    const assignments = [];
+
+    for (let i = 0; i < openSlots.length; i++) {
+      const { wi, di, si, iso, dayName } = openSlots[i];
+      const absDay = wi * 7 + di;
+      const assignedToday = workedDay[wi][di];
+
+      const eligible = poolAgents.filter(a =>
+        !assignedToday.has(a.name) &&
+        !a.excludeDays.includes(dayName) &&
+        !a.excludeShifts.includes('all') &&
+        !a.excludeShifts.includes(si) &&
+        !a.excludeDates.includes(iso)
+      );
+
+      if (eligible.length === 0) {
+        penalty += 100000;
+        assignments.push({ iso, si, name: '⚠️ UNFILLED' });
+        continue;
+      }
+
+      let bestScore = Infinity;
+      let top = [];
+
+      for (let j = 0; j < eligible.length; j++) {
+        const a = eligible[j];
+        const nm = a.name;
+        const score =
+          (total[nm] * 1000) +
+          (weekCounts[wi][nm] * 300) +
+          (dayCounts[nm][di] * 180) +
+          ((lastWeekOnDay[nm][di] === wi - 1) ? 120 : 0) +
+          (shiftCounts[nm][si] * 60) +
+          ((absDay - lastAbsDay[nm] === 1) ? 50 : 0);
+
+        if (score < bestScore) {
+          bestScore = score;
+          top = [a];
+        } else if (score === bestScore) {
+          top.push(a);
+        }
+      }
+
+      const chosen = top[Math.floor(Math.random() * top.length)];
+      const nm = chosen.name;
+
+      penalty += weekCounts[wi][nm] * 300;
+      penalty += dayCounts[nm][di] * 180;
+      penalty += (lastWeekOnDay[nm][di] === wi - 1) ? 120 : 0;
+      penalty += shiftCounts[nm][si] * 60;
+      penalty += (absDay - lastAbsDay[nm] === 1) ? 50 : 0;
+
+      total[nm]++;
+      weekCounts[wi][nm]++;
+      assignedToday.add(nm);
+      dayCounts[nm][di]++;
+      shiftCounts[nm][si]++;
+      lastWeekOnDay[nm][di] = wi;
+      lastAbsDay[nm] = absDay;
+
+      assignments.push({ iso, si, name: nm });
+    }
+
+    let minT = Infinity, maxT = -Infinity;
+    poolAgents.forEach(a => {
+      const c = total[a.name] || 0;
+      if (c < minT) minT = c;
+      if (c > maxT) maxT = c;
+    });
+    if (maxT - minT > 1) penalty += (maxT - minT - 1) * 5000;
+
+    return { assignments, penalty };
+  }
+
+  // ================= RENDERING =================
+  function renderCalendar() {
+    const locked = isCurrentLocked();
+    const lockBtn = document.getElementById('lockBtn');
+    lockBtn.textContent = locked ? '🔒 Locked' : '🔓 Unlocked';
+    lockBtn.className = `btn ${locked ? 'btn-locked' : 'btn-unlocked'}`;
+
+    const paper = document.getElementById('calendarPaper');
+    paper.classList.toggle('cal-locked', locked);
+
+    document.getElementById('calTitle').textContent = `FLOOR SCHEDULE • ${MONTHS[state.month].toUpperCase()} ${state.year}`;
+
+    const wedLockAgent = state.roster.find(a => a.active && a.wedLock);
+    document.getElementById('calFooterLeft').textContent = wedLockAgent
+      ? `Standing Lock: ${wedLockAgent.name} (Wednesdays 12:00 PM – 4:00 PM)`
+      : 'No standing shift lock configured';
+    document.getElementById('calFooterRight').textContent = `${MONTHS[state.month]} ${state.year}`;
+
+    const weeks = getMonthGridWeeks(state.year, state.month);
+    const data = getCurrentMonthData();
+    const tbody = document.getElementById('calBody');
+    tbody.innerHTML = '';
+
+    weeks.forEach(week => {
+      const tr = document.createElement('tr');
+      tr.className = 'week-row';
+
+      // Left Shift Legend Column
+      const legendTd = document.createElement('td');
+      legendTd.className = 'shift-legend-cell';
+      legendTd.innerHTML = `
+        <div class="date-strip">Hours</div>
+        <div class="day-shifts">
+          <div class="shift-time-row">${SHIFT_LABELS[0]}</div>
+          <div class="shift-time-row">${SHIFT_LABELS[1]}</div>
+          <div class="shift-time-row">${SHIFT_LABELS[2]}</div>
+        </div>
+      `;
+      tr.appendChild(legendTd);
+
+      // 5 Weekday Columns
+      week.forEach(day => {
+        const td = document.createElement('td');
+        td.className = 'day-cell';
+        const hol = day.inMonth ? isHoliday(day.iso) : null;
+
+        if (!day.inMonth) td.classList.add('out-of-month');
+        if (hol) td.classList.add('is-holiday');
+
+        const dateLabel = `${SHORT_MONTHS[day.date.getMonth()]} ${day.date.getDate()}`;
+        const dateStrip = document.createElement('div');
+        dateStrip.className = 'date-strip';
+        dateStrip.innerHTML = `<span>${day.inMonth ? dateLabel : ''}</span>${hol ? `<span class="holiday-badge">${escapeHtml(hol)}</span>` : ''}`;
+        td.appendChild(dateStrip);
+
+        const shiftsDiv = document.createElement('div');
+        shiftsDiv.className = 'day-shifts';
+
+        let slots = ['', '', ''];
+        if (day.inMonth) {
+          if (hol) {
+            slots = ['', 'Office Closed', ''];
+          } else if (Array.isArray(data[day.iso])) {
+            slots = data[day.iso];
+          }
+        }
+
+        for (let si = 0; si < 3; si++) {
+          const slotDiv = document.createElement('div');
+          slotDiv.className = 'shift-slot';
+          const val = day.inMonth ? (slots[si] || '') : '';
+          slotDiv.textContent = val;
+
+          if (val === 'Office Closed') slotDiv.classList.add('val-closed');
+          else if (val === 'No Shift') slotDiv.classList.add('val-noshift');
+          else if (val === 'Time Off') slotDiv.classList.add('val-timeoff');
+          else if (val.includes('UNFILLED')) slotDiv.classList.add('val-unfilled');
+
+          if (day.inMonth) {
+            slotDiv.addEventListener('click', () => openCellPicker(day, si, val));
+          }
+          shiftsDiv.appendChild(slotDiv);
+        }
+
+        td.appendChild(shiftsDiv);
+        tr.appendChild(td);
+      });
+
+      tbody.appendChild(tr);
+    });
+
+    renderSummaryBar();
+  }
+
+  function renderSummaryBar() {
+    const bar = document.getElementById('summaryBar');
+    const counts = computeShiftCounts();
+    const active = state.roster.filter(a => a.active);
+
+    if (active.length === 0) {
+      bar.innerHTML = '<span class="summary-label">No active agents selected. Go to Roster &amp; Exclusions to check agents.</span>';
+      return;
+    }
+
+    let html = `<span class="summary-label">Shift Counts (${active.length} Active):</span>`;
+    active.forEach(a => {
+      const c = counts[a.name] || 0;
+      const cls = a.wedLock ? 'agent-pill locked-pill' : (c === 0 ? 'agent-pill zero' : 'agent-pill');
+      html += `<span class="${cls}">${escapeHtml(a.name)} <span class="cnt">${c}</span></span>`;
+    });
+    bar.innerHTML = html;
+  }
+
+  function renderRoster() {
+    const tbody = document.getElementById('rosterBody');
+    const query = (document.getElementById('rosterSearch').value || '').trim().toLowerCase();
+    const counts = computeShiftCounts();
+
+    const filterBtn = document.getElementById('filterCheckedBtn');
+    filterBtn.textContent = state.onlyChecked ? 'Show All Agents' : 'Show Only Checked Names';
+    filterBtn.classList.toggle('btn-primary', state.onlyChecked);
+
+    tbody.innerHTML = '';
+
+    const filtered = state.roster.filter(a => {
+      if (state.onlyChecked && !a.active) return false;
+      if (query && !a.name.toLowerCase().includes(query)) return false;
+      return true;
+    });
+
+    filtered.forEach(agent => {
+      const tr = document.createElement('tr');
+      if (agent.active) tr.classList.add('is-active-row');
+
+      // Active checkbox
+      const tdAct = document.createElement('td');
+      tdAct.style.textAlign = 'center';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = agent.active;
+      cb.style.width = '16px';
+      cb.style.height = '16px';
+      cb.style.cursor = 'pointer';
+      cb.addEventListener('change', () => {
+        agent.active = cb.checked;
+        saveState();
+        renderAll();
+      });
+      tdAct.appendChild(cb);
+      tr.appendChild(tdAct);
+
+      // Name
+      const tdName = document.createElement('td');
+      tdName.style.fontWeight = '600';
+      tdName.textContent = agent.name;
+      tr.appendChild(tdName);
+
+      // Exclude Days
+      const tdDays = document.createElement('td');
+      const dayWrap = document.createElement('div');
+      dayWrap.className = 'chip-group';
+      DAY_NAMES.forEach((dName, idx) => {
+        const chip = document.createElement('span');
+        chip.className = 'chip' + (agent.excludeDays.includes(dName) ? ' on' : '');
+        chip.textContent = DAY_SHORT[idx];
+        chip.addEventListener('click', () => {
+          const pos = agent.excludeDays.indexOf(dName);
+          if (pos === -1) agent.excludeDays.push(dName);
+          else agent.excludeDays.splice(pos, 1);
+          saveState();
+          renderRoster();
+        });
+        dayWrap.appendChild(chip);
+      });
+      tdDays.appendChild(dayWrap);
+      tr.appendChild(tdDays);
+
+      // Exclude Shifts
+      const tdShifts = document.createElement('td');
+      const shiftWrap = document.createElement('div');
+      shiftWrap.className = 'chip-group';
+      [0, 1, 2].forEach(si => {
+        const chip = document.createElement('span');
+        chip.className = 'chip' + (agent.excludeShifts.includes(si) ? ' on' : '');
+        chip.textContent = SHIFT_SHORT[si];
+        chip.addEventListener('click', () => {
+          const pos = agent.excludeShifts.indexOf(si);
+          if (pos === -1) agent.excludeShifts.push(si);
+          else agent.excludeShifts.splice(pos, 1);
+          saveState();
+          renderRoster();
+        });
+        shiftWrap.appendChild(chip);
+      });
+      tdShifts.appendChild(shiftWrap);
+      tr.appendChild(tdShifts);
+
+      // Exclude Dates
+      const tdDates = document.createElement('td');
+      const datesWrap = document.createElement('div');
+      datesWrap.className = 'chip-group';
+      datesWrap.style.alignItems = 'center';
+
+      agent.excludeDates.forEach(dt => {
+        const dChip = document.createElement('span');
+        dChip.className = 'date-chip';
+        dChip.innerHTML = `${escapeHtml(dt)} <button title="Remove">&times;</button>`;
+        dChip.querySelector('button').addEventListener('click', () => {
+          agent.excludeDates = agent.excludeDates.filter(x => x !== dt);
+          saveState();
+          renderRoster();
+        });
+        datesWrap.appendChild(dChip);
+      });
+
+      const dtInput = document.createElement('input');
+      dtInput.type = 'date';
+      dtInput.className = 'date-add-input';
+      dtInput.addEventListener('change', () => {
+        if (dtInput.value && !agent.excludeDates.includes(dtInput.value)) {
+          agent.excludeDates.push(dtInput.value);
+          agent.excludeDates.sort();
+          saveState();
+          renderRoster();
+        }
+      });
+      datesWrap.appendChild(dtInput);
+      tdDates.appendChild(datesWrap);
+      tr.appendChild(tdDates);
+
+      // Wed 12-4 Lock
+      const tdLock = document.createElement('td');
+      tdLock.style.textAlign = 'center';
+      const lockChip = document.createElement('span');
+      lockChip.className = 'chip' + (agent.wedLock ? ' lock-on' : '');
+      lockChip.textContent = agent.wedLock ? 'Locked Wed 12–4' : 'Off';
+      lockChip.addEventListener('click', () => {
+        const next = !agent.wedLock;
+        state.roster.forEach(a => { a.wedLock = false; });
+        agent.wedLock = next;
+        saveState();
+        renderAll();
+      });
+      tdLock.appendChild(lockChip);
+      tr.appendChild(tdLock);
+
+      // Shifts Assigned
+      const tdCnt = document.createElement('td');
+      tdCnt.style.textAlign = 'center';
+      tdCnt.style.fontWeight = '700';
+      tdCnt.textContent = counts[agent.name] || 0;
+      tr.appendChild(tdCnt);
+
+      // Delete Agent
+      const tdDel = document.createElement('td');
+      const delBtn = document.createElement('button');
+      delBtn.className = 'btn';
+      delBtn.style.padding = '4px 8px';
+      delBtn.textContent = '×';
+      delBtn.title = 'Remove agent from roster';
+      delBtn.addEventListener('click', () => {
+        showConfirm('Remove Agent?', `Remove "${agent.name}" from the roster?`, () => {
+          state.roster = state.roster.filter(x => x.id !== agent.id);
+          saveState();
+          renderAll();
+          showToast(`Removed ${agent.name}.`);
+        });
+      });
+      tdDel.appendChild(delBtn);
+      tr.appendChild(tdDel);
+
+      tbody.appendChild(tr);
+    });
+  }
+
+  function renderHolidays() {
+    const tbody = document.getElementById('holidaysBody');
+    tbody.innerHTML = '';
+    const sorted = Object.entries(state.holidays).sort((a, b) => a[0].localeCompare(b[0]));
+
+    sorted.forEach(([iso, name]) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td style="font-weight:600;">${escapeHtml(iso)}</td>
+        <td>${escapeHtml(name)}</td>
+        <td style="text-align:right;"><button class="btn btn-danger" style="padding:4px 9px;">Remove</button></td>
+      `;
+      tr.querySelector('button').addEventListener('click', () => {
+        delete state.holidays[iso];
+        saveState();
+        renderAll();
+        showToast(`Removed holiday ${name}.`);
+      });
+      tbody.appendChild(tr);
+    });
+  }
+
+  function renderAll() {
+    renderCalendar();
+    renderRoster();
+    renderHolidays();
+  }
+
+  // ================= CELL PICKER =================
+  function openCellPicker(day, shiftIdx, currentVal) {
+    if (isCurrentLocked()) {
+      showAlert('Schedule is Locked', 'This month is locked to prevent accidental edits.
+
+Click "🔒 Locked" in the top bar to unlock it first.');
+      return;
+    }
+
+    const modal = document.getElementById('pickerModal');
+    const title = document.getElementById('pickerTitle');
+    const sub = document.getElementById('pickerSub');
+    const list = document.getElementById('pickerList');
+
+    title.textContent = `${day.dayName}, ${SHORT_MONTHS[day.date.getMonth()]} ${day.date.getDate()}`;
+    sub.textContent = `Shift: ${SHIFT_LABELS[shiftIdx]}`;
+    list.innerHTML = '';
+
+    const activeNames = state.roster.filter(a => a.active).map(a => a.name).sort();
+    const options = [
+      { label: '— Clear Shift —', val: '', special: true },
+      { label: 'No Shift', val: 'No Shift', special: true },
+      { label: 'Office Closed', val: 'Office Closed', special: true },
+      { label: 'Time Off', val: 'Time Off', special: true },
+      ...activeNames.map(n => ({ label: n, val: n, special: false }))
+    ];
+
+    options.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.className = 'picker-item' + (opt.special ? ' special' : '') + (opt.val === currentVal ? ' selected' : '');
+      btn.textContent = opt.label;
+      btn.addEventListener('click', () => {
+        const data = getCurrentMonthData();
+        if (!Array.isArray(data[day.iso]) || data[day.iso].length !== 3) {
+          data[day.iso] = ['', '', ''];
+        }
+        data[day.iso][shiftIdx] = opt.val;
+        saveState();
+        modal.classList.remove('open');
+        renderAll();
+      });
+      list.appendChild(btn);
+    });
+
+    modal.classList.add('open');
+  }
+
+  // ================= MODALS & TOAST =================
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+  }
+
+  function showAlert(title, msg) {
+    const modal = document.getElementById('dialogModal');
+    document.getElementById('dialogTitle').textContent = title;
+    document.getElementById('dialogMessage').textContent = msg;
+    document.getElementById('dialogInputWrap').style.display = 'none';
+    document.getElementById('dialogCancel').style.display = 'none';
+    const okBtn = document.getElementById('dialogOk');
+    okBtn.textContent = 'OK';
+    okBtn.onclick = () => modal.classList.remove('open');
+    modal.classList.add('open');
+  }
+
+  function showConfirm(title, msg, onConfirm) {
+    const modal = document.getElementById('dialogModal');
+    document.getElementById('dialogTitle').textContent = title;
+    document.getElementById('dialogMessage').textContent = msg;
+    document.getElementById('dialogInputWrap').style.display = 'none';
+    const cancelBtn = document.getElementById('dialogCancel');
+    cancelBtn.style.display = 'inline-flex';
+    cancelBtn.onclick = () => modal.classList.remove('open');
+    const okBtn = document.getElementById('dialogOk');
+    okBtn.textContent = 'Confirm';
+    okBtn.onclick = () => {
+      modal.classList.remove('open');
+      onConfirm();
+    };
+    modal.classList.add('open');
+  }
+
+  function showPrompt(title, msg, onSubmit) {
+    const modal = document.getElementById('dialogModal');
+    document.getElementById('dialogTitle').textContent = title;
+    document.getElementById('dialogMessage').textContent = msg;
+    const inputWrap = document.getElementById('dialogInputWrap');
+    const input = document.getElementById('dialogInput');
+    inputWrap.style.display = 'block';
+    input.value = '';
+    const cancelBtn = document.getElementById('dialogCancel');
+    cancelBtn.style.display = 'inline-flex';
+    cancelBtn.onclick = () => modal.classList.remove('open');
+    const okBtn = document.getElementById('dialogOk');
+    okBtn.textContent = 'Add';
+    okBtn.onclick = () => {
+      const val = input.value.trim();
+      if (!val) return;
+      modal.classList.remove('open');
+      onSubmit(val);
+    };
+    modal.classList.add('open');
+    setTimeout(() => input.focus(), 50);
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
+  }
+
+  // ================= INIT CONTROLS =================
+  const monthSel = document.getElementById('monthSelect');
+  MONTHS.forEach((m, i) => {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = m;
+    monthSel.appendChild(opt);
+  });
+  monthSel.value = state.month;
+  monthSel.addEventListener('change', () => {
+    state.month = Number(monthSel.value);
+    saveState();
+    renderAll();
+  });
+
+  const yearSel = document.getElementById('yearSelect');
+  for (let y = 2026; y <= 2030; y++) {
+    const opt = document.createElement('option');
+    opt.value = y;
+    opt.textContent = y;
+    yearSel.appendChild(opt);
+  }
+  yearSel.value = state.year;
+  yearSel.addEventListener('change', () => {
+    state.year = Number(yearSel.value);
+    saveState();
+    renderAll();
+  });
+
+  // Tabs
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const target = btn.dataset.tab;
+      document.getElementById('tab-calendar').style.display = target === 'calendar' ? 'block' : 'none';
+      document.getElementById('tab-roster').classList.toggle('active', target === 'roster');
+      document.getElementById('tab-holidays').classList.toggle('active', target === 'holidays');
+    });
+  });
+
+  // Topbar Buttons
+  document.getElementById('lockBtn').addEventListener('click', () => {
+    const key = monthKey();
+    state.locks[key] = !state.locks[key];
+    saveState();
+    renderCalendar();
+    showToast(state.locks[key] ? 'Schedule locked.' : 'Schedule unlocked.');
+  });
+
+  document.getElementById('generateBtn').addEventListener('click', generateSchedule);
+
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    if (isCurrentLocked()) {
+      showAlert('Schedule is Locked', 'Unlock this month before clearing the calendar.');
+      return;
+    }
+    showConfirm(
+      'Clear Calendar?',
+      `Clear all assigned names for ${MONTHS[state.month]} ${state.year}? (Holidays stay marked as Office Closed.)`,
+      () => {
+        state.schedules[monthKey()] = {};
+        saveState();
+        renderAll();
+        showToast('Calendar cleared.');
+      }
+    );
+  });
+
+  document.getElementById('printBtn').addEventListener('click', () => {
+    // Switch to calendar tab first if user clicked print from another tab
+    document.querySelector('.tab-btn[data-tab="calendar"]').click();
+    setTimeout(() => window.print(), 60);
+  });
+
+  // Roster Controls
+  document.getElementById('rosterSearch').addEventListener('input', renderRoster);
+  document.getElementById('filterCheckedBtn').addEventListener('click', () => {
+    state.onlyChecked = !state.onlyChecked;
+    saveState();
+    renderRoster();
+  });
+
+  document.getElementById('addAgentBtn').addEventListener('click', () => {
+    showPrompt('Add Agent', 'Enter the agent\'s full name:', name => {
+      state.roster.push({
+        id: 'ag_' + Date.now(),
+        name,
+        active: true,
+        excludeDays: [],
+        excludeShifts: [],
+        excludeDates: [],
+        wedLock: false
+      });
+      state.roster.sort((a, b) => a.name.localeCompare(b.name));
+      saveState();
+      renderAll();
+      showToast(`Added ${name}.`);
+    });
+  });
+
+  document.getElementById('resetNamesBtn').addEventListener('click', () => {
+    showConfirm(
+      'Reset Names for New Month?',
+      'This will:\n• Show all agents\n• Uncheck all Active boxes\n• Clear all Day, Shift, and Date exclusions\n\nAgent names and the Wed 12–4 Lock will NOT be affected.',
+      () => {
+        state.onlyChecked = false;
+        state.roster.forEach(a => {
+          a.active = false;
+          a.excludeDays = [];
+          a.excludeShifts = [];
+          a.excludeDates = [];
+        });
+        saveState();
+        renderAll();
+        showToast('Roster reset for new month.');
+      }
+    );
+  });
+
+  // Holidays Control
+  document.getElementById('addHolidayBtn').addEventListener('click', () => {
+    const d = document.getElementById('newHolidayDate').value;
+    const n = document.getElementById('newHolidayName').value.trim();
+    if (!d || !n) {
+      showAlert('Missing Info', 'Select a date and enter a holiday or closure name.');
+      return;
+    }
+    state.holidays[d] = n;
+    document.getElementById('newHolidayDate').value = '';
+    document.getElementById('newHolidayName').value = '';
+    saveState();
+    renderAll();
+    showToast(`Added holiday: ${n} (${d}).`);
+  });
+
+  // Backup Export / Import
+  document.getElementById('exportBtn').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `floor-schedule-backup-${monthKey()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Backup file downloaded.');
+  });
+
+  document.getElementById('importBtn').addEventListener('click', () => {
+    document.getElementById('importFile').click();
+  });
+
+  document.getElementById('importFile').addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const imported = JSON.parse(reader.result);
+        if (!imported || !Array.isArray(imported.roster)) throw new Error('Invalid file');
+        state = imported;
+        monthSel.value = state.month;
+        yearSel.value = state.year;
+        saveState();
+        renderAll();
+        showToast('Backup restored successfully.');
+      } catch (err) {
+        showAlert('Import Failed', 'That file does not appear to be a valid Floor Schedule backup.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  // Modal Dismiss
+  document.getElementById('pickerCancel').addEventListener('click', () => {
+    document.getElementById('pickerModal').classList.remove('open');
+  });
+  document.getElementById('pickerModal').addEventListener('click', e => {
+    if (e.target.id === 'pickerModal') e.target.classList.remove('open');
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
