@@ -1075,9 +1075,8 @@
             <th>Exclude Days</th>
             <th>Exclude Shifts</th>
             <th>Exclude Weeks</th>
-            <th>Exclude Dates</th>
-            <th style="text-align:center;">Special Lock</th>
-            <th style="text-align:center; width:64px;">Shifts</th>
+            <th style="min-width:210px;">Exclude Dates</th>
+            <th style="text-align:center; white-space:nowrap;">Sherry's Double Shift</th>
             <th style="width:44px;"></th>
           </tr>
         </thead>
@@ -1827,7 +1826,6 @@
   function renderRoster() {
     const tbody = document.getElementById('rosterBody');
     const query = (document.getElementById('rosterSearch').value || '').trim().toLowerCase();
-    const counts = computeShiftCounts();
     const monthWeeks = getMonthGridWeeks(state.year, state.month);
 
     const filterBtn = document.getElementById('filterCheckedBtn');
@@ -1981,12 +1979,6 @@
         tdLock.innerHTML = '<span style="color:#cbd5e1;">—</span>';
       }
       tr.appendChild(tdLock);
-
-      const tdCnt = document.createElement('td');
-      tdCnt.style.textAlign = 'center';
-      tdCnt.style.fontWeight = '700';
-      tdCnt.textContent = counts[agent.name] || 0;
-      tr.appendChild(tdCnt);
 
       const tdDel = document.createElement('td');
       const delBtn = document.createElement('button');
@@ -2281,7 +2273,7 @@
       '.shift-slot.is-pinned { box-shadow: none !important; }' +
       '</style></head><body>' +
       '<div class="print-helper-bar no-print">' +
-      '<span>Print Preview Ready — check <strong>Background graphics</strong> in your print dialog.</span>' +
+      '<span><strong>Print View Ready</strong></span>' +
       '<button onclick="window.print()">🖨️ Print Now</button>' +
       '</div>' +
       paperHtml +
@@ -2365,17 +2357,8 @@
     helper.id = 'printHelperBar';
     helper.className = 'no-print';
     helper.style.cssText = 'max-width:11in;margin:0 auto 14px;display:flex;align-items:center;justify-content:space-between;background:#0f172a;color:#fff;padding:10px 16px;border-radius:10px;font-size:13.5px;gap:12px;flex-wrap:wrap;';
-    helper.innerHTML = '<span><strong>Print View Ready</strong> — Check <strong>Background graphics</strong> in your print dialog.</span><div style="display:flex;gap:8px;"><button type="button" id="backToMainBtn" style="background:#334155;color:#fff;border:none;border-radius:7px;padding:7px 14px;font-weight:600;cursor:pointer;font-size:13.5px;">← Back to Main Page</button><button type="button" id="printNowBtn" style="background:#059669;color:#fff;border:none;border-radius:7px;padding:7px 14px;font-weight:700;cursor:pointer;font-size:13.5px;">🖨️ Print Now</button></div>';
+    helper.innerHTML = '<span><strong>Print View Ready</strong></span><button type="button" id="printNowBtn" style="background:#059669;color:#fff;border:none;border-radius:7px;padding:7px 14px;font-weight:700;cursor:pointer;font-size:13.5px;">🖨️ Print Now</button>';
     helper.querySelector('#printNowBtn').addEventListener('click', () => window.print());
-    helper.querySelector('#backToMainBtn').addEventListener('click', () => {
-      helper.remove();
-      document.querySelectorAll('.topbar, .status-card').forEach(el => { el.style.display = ''; });
-      try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
-      monthSel.value = state.month;
-      yearSel.value = state.year;
-      updateUndoButton();
-      renderAll();
-    });
 
     const shell = document.querySelector('.app-shell');
     shell.insertBefore(helper, shell.firstChild);
