@@ -958,10 +958,8 @@
   <!-- CALENDAR VIEW -->
   <div id="tab-calendar">
     <div class="status-card no-print">
-      <div class="status-header">
-        <div id="statusMetrics" class="status-metrics"></div>
+      <div class="status-header" style="justify-content: flex-end;">
         <div class="status-actions">
-          <span class="status-hint">Tip: Click any slot to edit or drag-and-drop to swap</span>
           <button id="quickRosterBtn" class="btn btn-sm">Edit Roster</button>
           <button id="toggleBreakdownBtn" class="btn btn-sm">Shift Counts ▾</button>
         </div>
@@ -975,7 +973,6 @@
       <div id="calendarPaper" class="calendar-paper">
         <div class="cal-header">
           <h1 id="calTitle" class="cal-title">FLOOR SCHEDULE • JANUARY 2027</h1>
-          <div class="cal-subtitle">Monday – Friday • 10:00 AM – 4:00 PM</div>
         </div>
 
         <table class="cal-table" id="calTable">
@@ -1152,7 +1149,8 @@
             holidays: normalizeHolidays(parsed.holidays),
             onlyChecked: Boolean(parsed.onlyChecked),
             currentGrid: {},
-            pinnedSlots: {}
+            pinnedSlots: {},
+            clearedSlots: {}
           };
         }
       }
@@ -1164,7 +1162,8 @@
       holidays: JSON.parse(JSON.stringify(DEFAULT_HOLIDAYS)),
       onlyChecked: false,
       currentGrid: {},
-      pinnedSlots: {}
+      pinnedSlots: {},
+      clearedSlots: {}
     };
   }
 
@@ -1189,7 +1188,8 @@
   function pushUndo() {
     undoStack.push({
       grid: JSON.parse(JSON.stringify(state.currentGrid)),
-      pinned: JSON.parse(JSON.stringify(state.pinnedSlots))
+      pinned: JSON.parse(JSON.stringify(state.pinnedSlots)),
+      cleared: JSON.parse(JSON.stringify(state.clearedSlots))
     });
     if (undoStack.length > MAX_UNDO) undoStack.shift();
     updateUndoButton();
@@ -1200,6 +1200,7 @@
     const prev = undoStack.pop();
     state.currentGrid = prev.grid;
     state.pinnedSlots = prev.pinned;
+    state.clearedSlots = prev.cleared || {};
     cancelSwapMode();
     updateUndoButton();
     renderAll();
@@ -1288,7 +1289,7 @@
     return counts;
   }
 
-  // ================= 250-TRIAL EQUITABLE GENERATOR (PRESERVES MANUAL PINS) =================
+  // ================= 250-TRIAL EQUITABLE GENERATOR (SMART BACKFILL + FULL ROLL) =================
   function generateSchedule() {
     const activeAgents = state.roster.filter(a => a.active);
     if (activeAgents.length === 0) {
@@ -1302,6 +1303,26 @@
     const wedLockAgent = activeAgents.find(a => isSherry(a) && a.wedLock) || null;
     const poolAgents = activeAgents.filter(a => !(isSherry(a) && a.wedLock));
     const weeks = getMonthGridWeeks(state.year, state.month);
+
+    // Detect smart backfill mode: user cleared specific shifts on an already-populated calendar
+    const clearedKeys = Object.keys(state.clearedSlots || {});
+    let hasOtherFilledShifts = false;
+    if (clearedKeys.length > 0) {
+      weeks.forEach(week => {
+        week.forEach(day => {
+          if (!day.inMonth) return;
+          const hol = getHoliday(day.iso);
+          if (hol && hol.type === 'full') return;
+          const prev = Array.isArray(state.currentGrid[day.iso]) ? state.currentGrid[day.iso] : ['', '', ''];
+          for (let si = 0; si < 3; si++) {
+            if (prev[si] && prev[si] !== 'Office Closed' && prev[si] !== 'No Shift') {
+              hasOtherFilledShifts = true;
+            }
+          }
+        });
+      });
+    }
+    const isBackfillMode = clearedKeys.length > 0 && hasOtherFilledShifts;
 
     const freshGrid = {};
 
@@ -1350,6 +1371,23 @@
         freshGrid[day.iso] = ['', '', ''];
         const prevSlots = Array.isArray(state.currentGrid[day.iso]) ? state.currentGrid[day.iso] : ['', '', ''];
 
+        if (isBackfillMode) {
+          // Keep every existing filled slot untouched and ONLY queue the cleared blank slots
+          for (let si = 0; si < 3; si++) {
+            const key = slotKey(day.iso, si);
+            if (state.clearedSlots[key]) {
+              freshGrid[day.iso][si] = '';
+              openSlots.push({ wi, di, si, iso: day.iso, dayName: day.dayName });
+            } else {
+              const val = prevSlots[si] || (hol && hol.type === 'half' && si === 2 ? 'No Shift' : '');
+              freshGrid[day.iso][si] = val;
+              if (val) recordBase(val, wi, di, si);
+            }
+          }
+          return;
+        }
+
+        // Standard full-month generation (preserving manually pinned edits)
         if (hol && hol.type === 'half' && !state.pinnedSlots[slotKey(day.iso, 2)]) {
           freshGrid[day.iso][2] = 'No Shift';
         }
@@ -1403,9 +1441,15 @@
     }
 
     state.currentGrid = freshGrid;
+    state.clearedSlots = {};
     renderAll();
-    const note = preservedCount > 0 ? ` (kept ${preservedCount} manual edit${preservedCount === 1 ? '' : 's'})` : '';
-    showToast(`Generated balanced schedule for ${MONTHS[state.month]} ${state.year}${note}.`);
+
+    if (isBackfillMode) {
+      showToast(`Filled ${openSlots.length} cleared shift${openSlots.length === 1 ? '' : 's'} without changing the rest of the calendar.`);
+    } else {
+      const note = preservedCount > 0 ? ` (kept ${preservedCount} manual edit${preservedCount === 1 ? '' : 's'})` : '';
+      showToast(`Generated balanced schedule for ${MONTHS[state.month]} ${state.year}${note}.`);
+    }
   }
 
   function runFairnessTrial(openSlots, poolAgents, base) {
@@ -1529,6 +1573,8 @@
 
     state.pinnedSlots[slotKey(srcIso, srcSi)] = true;
     state.pinnedSlots[slotKey(dstIso, dstSi)] = true;
+    delete state.clearedSlots[slotKey(srcIso, srcSi)];
+    delete state.clearedSlots[slotKey(dstIso, dstSi)];
 
     cancelSwapMode();
     renderAll();
@@ -1679,7 +1725,6 @@
   }
 
   function renderStatusBar() {
-    const metricsEl = document.getElementById('statusMetrics');
     const gridEl = document.getElementById('breakdownGrid');
     const drawer = document.getElementById('breakdownDrawer');
     const toggleBtn = document.getElementById('toggleBreakdownBtn');
@@ -1687,22 +1732,6 @@
     const counts = computeShiftCounts();
     const active = state.roster.filter(a => a.active);
     const totalAssigned = active.reduce((s, a) => s + (counts[a.name] || 0), 0);
-    const poolCounts = active.filter(a => !(isSherry(a) && a.wedLock)).map(a => counts[a.name] || 0);
-
-    let spreadText = 'Not generated yet';
-    if (totalAssigned > 0 && poolCounts.length > 0) {
-      const minC = Math.min(...poolCounts);
-      const maxC = Math.max(...poolCounts);
-      spreadText = minC === maxC ? `${minC} shifts each` : `${minC}–${maxC} shifts each`;
-    }
-
-    metricsEl.innerHTML = `
-      <span><strong>${active.length}</strong> Active Agents</span>
-      <span class="status-dot"></span>
-      <span><strong>${totalAssigned}</strong> Shifts Assigned</span>
-      <span class="status-dot"></span>
-      <span>Balance: <strong>${spreadText}</strong></span>
-    `;
 
     drawer.classList.toggle('open', breakdownOpen);
     toggleBtn.textContent = breakdownOpen ? 'Shift Counts ▴' : 'Shift Counts ▾';
@@ -2056,11 +2085,16 @@
         if (!Array.isArray(state.currentGrid[day.iso]) || state.currentGrid[day.iso].length !== 3) {
           state.currentGrid[day.iso] = ['', '', ''];
         }
+        const hadValue = Boolean(state.currentGrid[day.iso][shiftIdx]);
         state.currentGrid[day.iso][shiftIdx] = opt.val;
         if (opt.val === '') {
           delete state.pinnedSlots[slotKey(day.iso, shiftIdx)];
+          if (hadValue) {
+            state.clearedSlots[slotKey(day.iso, shiftIdx)] = true;
+          }
         } else {
           state.pinnedSlots[slotKey(day.iso, shiftIdx)] = true;
+          delete state.clearedSlots[slotKey(day.iso, shiftIdx)];
         }
         modal.classList.remove('open');
         renderAll();
@@ -2084,6 +2118,7 @@
         }
         state.currentGrid[day.iso][shiftIdx] = agent.name;
         state.pinnedSlots[slotKey(day.iso, shiftIdx)] = true;
+        delete state.clearedSlots[slotKey(day.iso, shiftIdx)];
         modal.classList.remove('open');
         renderAll();
       });
@@ -2212,10 +2247,20 @@
     });
 
     const helper = document.createElement('div');
+    helper.id = 'printHelperBar';
     helper.className = 'no-print';
-    helper.style.cssText = 'max-width:11in;margin:0 auto 14px;display:flex;align-items:center;justify-content:space-between;background:#0f172a;color:#fff;padding:10px 16px;border-radius:10px;font-size:13.5px;gap:12px;';
-    helper.innerHTML = '<span><strong>Print View Ready</strong> — Make sure <strong>Background graphics</strong> is checked in your print dialog.</span><button type="button" style="background:#2563eb;color:#fff;border:none;border-radius:7px;padding:7px 14px;font-weight:700;cursor:pointer;font-size:13.5px;">🖨️ Print Now</button>';
-    helper.querySelector('button').addEventListener('click', () => window.print());
+    helper.style.cssText = 'max-width:11in;margin:0 auto 14px;display:flex;align-items:center;justify-content:space-between;background:#0f172a;color:#fff;padding:10px 16px;border-radius:10px;font-size:13.5px;gap:12px;flex-wrap:wrap;';
+    helper.innerHTML = '<span><strong>Print View Ready</strong> — Check <strong>Background graphics</strong> in your print dialog.</span><div style="display:flex;gap:8px;"><button type="button" id="backToMainBtn" style="background:#334155;color:#fff;border:none;border-radius:7px;padding:7px 14px;font-weight:600;cursor:pointer;font-size:13.5px;">← Back to Main Page</button><button type="button" id="printNowBtn" style="background:#2563eb;color:#fff;border:none;border-radius:7px;padding:7px 14px;font-weight:700;cursor:pointer;font-size:13.5px;">🖨️ Print Now</button></div>';
+    helper.querySelector('#printNowBtn').addEventListener('click', () => window.print());
+    helper.querySelector('#backToMainBtn').addEventListener('click', () => {
+      helper.remove();
+      document.querySelectorAll('.topbar, .status-card').forEach(el => { el.style.display = ''; });
+      try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
+      monthSel.value = state.month;
+      yearSel.value = state.year;
+      updateUndoButton();
+      renderAll();
+    });
 
     const shell = document.querySelector('.app-shell');
     shell.insertBefore(helper, shell.firstChild);
@@ -2306,6 +2351,7 @@
     state.month = Number(monthSel.value);
     state.currentGrid = {};
     state.pinnedSlots = {};
+    state.clearedSlots = {};
     undoStack = [];
     cancelSwapMode();
     updateUndoButton();
@@ -2325,6 +2371,7 @@
     state.year = Number(yearSel.value);
     state.currentGrid = {};
     state.pinnedSlots = {};
+    state.clearedSlots = {};
     undoStack = [];
     cancelSwapMode();
     updateUndoButton();
@@ -2365,6 +2412,7 @@
         pushUndo();
         state.currentGrid = {};
         state.pinnedSlots = {};
+        state.clearedSlots = {};
         cancelSwapMode();
         renderAll();
         showToast('Calendar cleared.');
