@@ -4461,6 +4461,34 @@ In your GitHub repository, click Add file > Upload files, drag in this new index
 
 Wait ~30–60 seconds for GitHub Pages to republish, then do a hard refresh (Ctrl + Shift + R or Cmd + Shift + R) on your Google Site. The Month/Year dropdowns, January 2027 grid, shift-count bar, and all tabs/buttons will load right away.
 
+we're going to need to refine this a bit. Standing Lock: Sherry Gallo (Wednesdays 12:00 PM – 4:00 PM) this shouldn't be showing on the main page. it should be a special selection for sherry gallo only in the roster and exclusions. Roster and exclusions is very dark and disorienting. can you create a little more contrast and focus on making it easy on the eyes? there must be a cleaner way to add the agents on the main page who are being included. the way it is looks so sloppy. the printed calendar is really compressed on the page. Ideally, i want it to take up the whole page (bonus points if the url at the bottom and the floor schedule and date header don't print at the top (the 12/23/2026 and Floor Schedule writing that isn't in the actual calendar. can the exclude dates be a clickable calendar dropdown for each? import and export backup are surplus to requirements. locking it seems unnecessary anymore. it seems like it holds the previous month's data even when i switch months. can you please refine and share the updated code with me?
+
+Here is the refined, syntax-verified index.html with all of your changes built in:
+
+HTML icon
+index
+ HTML 
+What Changed
+Full-Page Letter Landscape Printing (No Browser URL/Date Headers):
+
+Set @page { size: letter landscape; margin: 0; } so Chrome/Edge won't inject the file URL, 12/23/26 timestamp, or Floor Schedule title into the top and bottom page margins.
+
+Stretched the calendar container to fill the full 11" × 8.5" page with balanced internal padding (0.34" × 0.38"), larger print typography, and evenly spaced week rows so 4-week and 5-week months both fill the page cleanly.
+
+Sherry Gallo's Standing Lock Moved Out of Main Page: Removed the Standing Lock footer from the calendar entirely. In Roster & Exclusions, the Wed 12–4 Lock toggle now appears only on Sherry Gallo's row.
+
+High-Contrast, Easy-on-the-Eyes Interface: Switched the Roster & Exclusions and Holidays tabs from dark mode to a crisp light-slate layout (#ffffff cards on #eef2f6 background, dark charcoal text, subtle zebra striping, and clear red/green/blue pills).
+
+Clean Main-Page Agent Bar: Replaced the wrapping pill cloud with a single-line status bar (15 Active Agents • Shifts Assigned • Balance) plus a collapsible Shift Counts ▾ grid and an Edit Roster shortcut.
+
+Clickable Calendar Dropdown for Exclude Dates: Replaced the cramped date input with a 📅 Pick Dates button on every agent row that opens a clickable mini-calendar popover (multi-select weekdays, < > month arrows, and removable date chips).
+
+Removed Lock & Backup Clutter: Stripped out Lock/Unlock and Import/Export Backup completely.
+
+Clean Month Switching & Fresh Generation: Switching Month or Year now always starts with a clean calendar grid (while keeping your Roster, Exclusions, and Holidays saved), and clicking Generate Schedule always builds a fresh, balanced rotation so you can re-roll anytime.
+
+Upload this index.html to your GitHub repository to overwrite the previous version, wait ~30–60 seconds for GitHub Pages to update, and hard-refresh (Ctrl + Shift + R or Cmd + Shift + R
+
 
 
 
@@ -4469,7 +4497,7 @@ Wait ~30–60 seconds for GitHub Pages to republish, then do a hard refresh (Ctr
 
 Gemini is AI and can make mistakes.
 
-Pinpointing syntax errors causing script failures
+Updating scheduling logic and interface contrast
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -4478,22 +4506,31 @@ Pinpointing syntax errors causing script failures
 <title>Floor Schedule</title>
 <style>
   :root {
-    --bg: #0f172a;
-    --surface: #1e293b;
-    --surface-2: #273449;
-    --border: #334155;
-    --text: #f1f5f9;
-    --muted: #94a3b8;
-    --accent: #3b82f6;
-    --accent-hover: #2563eb;
-    --success: #10b981;
-    --danger: #ef4444;
-    --warn: #f59e0b;
+    --bg: #eef2f6;
+    --surface: #ffffff;
+    --surface-soft: #f8fafc;
+    --surface-hover: #f1f5f9;
+    --border: #cbd5e1;
+    --border-light: #e2e8f0;
+    --text: #0f172a;
+    --text-secondary: #334155;
+    --muted: #64748b;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --accent-soft: #eff6ff;
+    --danger: #dc2626;
+    --danger-soft: #fef2f2;
+    --danger-border: #fca5a5;
+    --success: #059669;
+    --success-soft: #ecfdf5;
+    --success-border: #6ee7b7;
+    --warn-soft: #fffbeb;
+    --warn-text: #b45309;
 
     /* Printable Paper Colors */
     --paper-bg: #ffffff;
-    --paper-ink: #111827;
-    --paper-muted: #6b7280;
+    --paper-ink: #0f172a;
+    --paper-muted: #475569;
     --paper-border: #cbd5e1;
     --paper-header-bg: #1e293b;
     --paper-header-ink: #ffffff;
@@ -4513,11 +4550,11 @@ Pinpointing syntax errors causing script failures
     min-height: 100vh;
   }
 
-  /* ================= TOP NAVIGATION & TOOLBAR ================= */
+  /* ================= LAYOUT & TOPBAR ================= */
   .app-shell {
-    max-width: 1220px;
+    max-width: 1200px;
     margin: 0 auto;
-    padding: 16px 20px 40px;
+    padding: 16px 20px 44px;
   }
 
   .topbar {
@@ -4529,20 +4566,21 @@ Pinpointing syntax errors causing script failures
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 12px;
-    padding: 12px 16px;
-    margin-bottom: 14px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
   }
 
   .brand-tabs {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     flex-wrap: wrap;
   }
 
   .tab-btn {
     background: transparent;
-    color: var(--muted);
+    color: var(--text-secondary);
     border: 1px solid transparent;
     padding: 8px 14px;
     border-radius: 8px;
@@ -4551,10 +4589,10 @@ Pinpointing syntax errors causing script failures
     cursor: pointer;
     transition: all 0.15s ease;
   }
-  .tab-btn:hover { color: var(--text); background: var(--surface-2); }
+  .tab-btn:hover { background: var(--surface-hover); color: var(--text); }
   .tab-btn.active {
     background: var(--accent);
-    color: #fff;
+    color: #ffffff;
   }
 
   .controls {
@@ -4565,7 +4603,7 @@ Pinpointing syntax errors causing script failures
   }
 
   select, input[type="text"], input[type="date"] {
-    background: var(--bg);
+    background: var(--surface);
     color: var(--text);
     border: 1px solid var(--border);
     border-radius: 8px;
@@ -4574,13 +4612,16 @@ Pinpointing syntax errors causing script failures
     font-weight: 500;
     outline: none;
   }
-  select:focus, input:focus { border-color: var(--accent); }
+  select:focus, input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  }
 
   .btn {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    background: var(--surface-2);
+    background: var(--surface);
     color: var(--text);
     border: 1px solid var(--border);
     border-radius: 8px;
@@ -4591,68 +4632,110 @@ Pinpointing syntax errors causing script failures
     transition: all 0.15s ease;
     white-space: nowrap;
   }
-  .btn:hover { background: #334155; }
-  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn:hover { background: var(--surface-hover); border-color: #94a3b8; }
 
-  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+  .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 
-  .btn-print { background: #0ea5e9; border-color: #0ea5e9; color: #fff; }
-  .btn-print:hover { background: #0284c7; }
+  .btn-print { background: #0f172a; border-color: #0f172a; color: #ffffff; }
+  .btn-print:hover { background: #1e293b; border-color: #1e293b; }
 
-  .btn-locked { background: rgba(239, 68, 68, 0.18); border-color: rgba(239, 68, 68, 0.55); color: #fca5a5; }
-  .btn-unlocked { background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.5); color: #6ee7b7; }
+  .btn-danger { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger); }
+  .btn-danger:hover { background: #fee2e2; }
 
-  .btn-danger { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
-  .btn-danger:hover { background: rgba(239, 68, 68, 0.28); }
+  .btn-sm {
+    padding: 5px 10px;
+    font-size: 12.5px;
+  }
 
-  /* ================= FAIRNESS SUMMARY BAR ================= */
-  .summary-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
+  /* ================= CLEAN INCLUDED AGENTS BAR ================= */
+  .status-card {
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 10px;
-    padding: 10px 14px;
-    margin-bottom: 16px;
-    font-size: 12.5px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    overflow: hidden;
   }
-  .summary-label {
-    color: var(--muted);
-    font-weight: 600;
-    margin-right: 4px;
-  }
-  .agent-pill {
-    display: inline-flex;
+
+  .status-header {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 5px;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    padding: 3px 9px;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 14px;
+  }
+
+  .status-metrics {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 13.5px;
+    color: var(--text-secondary);
+  }
+  .status-metrics strong { color: var(--text); }
+
+  .status-dot {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--border);
+    display: inline-block;
+  }
+
+  .status-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .breakdown-drawer {
+    display: none;
+    border-top: 1px solid var(--border-light);
+    background: var(--surface-soft);
+    padding: 12px 14px;
+  }
+  .breakdown-drawer.open { display: block; }
+
+  .breakdown-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+    gap: 8px;
+  }
+
+  .breakdown-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 13px;
+    font-weight: 500;
     color: var(--text);
   }
-  .agent-pill .cnt {
-    background: var(--surface-2);
-    color: #93c5fd;
+  .breakdown-item.zero {
+    border-color: #fcd34d;
+    background: var(--warn-soft);
+  }
+  .breakdown-count {
+    font-size: 12px;
     font-weight: 700;
+    padding: 2px 8px;
     border-radius: 999px;
-    padding: 1px 6px;
-    font-size: 11.5px;
+    background: var(--accent-soft);
+    color: var(--accent);
   }
-  .agent-pill.zero {
-    border-color: rgba(245, 158, 11, 0.6);
-    color: #fde68a;
+  .breakdown-item.zero .breakdown-count {
+    background: #fef3c7;
+    color: var(--warn-text);
   }
-  .agent-pill.zero .cnt {
-    background: rgba(245, 158, 11, 0.25);
-    color: #fde68a;
-  }
-  .agent-pill.locked-pill .cnt {
-    background: rgba(16, 185, 129, 0.2);
-    color: #6ee7b7;
+  .breakdown-item.special-lock .breakdown-count {
+    background: var(--success-soft);
+    color: var(--success);
   }
 
   /* ================= PRINTABLE CALENDAR PAPER ================= */
@@ -4666,9 +4749,10 @@ Pinpointing syntax errors causing script failures
     max-width: 1120px;
     background: var(--paper-bg);
     color: var(--paper-ink);
+    border: 1px solid var(--border);
     border-radius: 10px;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
-    padding: 24px 26px 18px;
+    box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08);
+    padding: 22px 24px 20px;
   }
 
   .cal-header {
@@ -4682,7 +4766,7 @@ Pinpointing syntax errors causing script failures
 
   .cal-title {
     margin: 0;
-    font-size: 24px;
+    font-size: 23px;
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -4719,7 +4803,6 @@ Pinpointing syntax errors causing script failures
     width: 104px;
   }
 
-  /* Week rows: clean outer & vertical borders, ZERO horizontal borders between names */
   .cal-table td {
     border-left: 1px solid var(--paper-border);
     border-right: 1px solid var(--paper-border);
@@ -4775,13 +4858,13 @@ Pinpointing syntax errors causing script failures
   .day-shifts {
     display: flex;
     flex-direction: column;
-    padding: 4px 0;
-    min-height: 82px;
-    justify-content: center;
+    padding: 5px 0;
+    min-height: 86px;
+    justify-content: space-evenly;
   }
 
   .shift-time-row {
-    height: 25px;
+    height: 26px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -4791,7 +4874,7 @@ Pinpointing syntax errors causing script failures
   }
 
   .shift-slot {
-    height: 25px;
+    height: 26px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -4810,13 +4893,6 @@ Pinpointing syntax errors causing script failures
 
   .shift-slot:hover {
     background: #eff6ff;
-  }
-
-  .cal-locked .shift-slot {
-    cursor: default;
-  }
-  .cal-locked .shift-slot:hover {
-    background: transparent;
   }
 
   .day-cell.out-of-month {
@@ -4846,7 +4922,7 @@ Pinpointing syntax errors causing script failures
   }
 
   .shift-slot.val-noshift {
-    color: #9ca3af;
+    color: #94a3b8;
     font-style: italic;
     font-size: 11.5px;
   }
@@ -4862,22 +4938,14 @@ Pinpointing syntax errors causing script failures
     font-weight: 700;
   }
 
-  .cal-footer {
-    margin-top: 10px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 11.5px;
-    color: var(--paper-muted);
-  }
-
-  /* ================= ROSTER & HOLIDAYS PANELS ================= */
+  /* ================= ROSTER & HOLIDAYS PANELS (HIGH-CONTRAST LIGHT) ================= */
   .panel {
     display: none;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 12px;
     padding: 18px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
   }
   .panel.active { display: block; }
 
@@ -4894,75 +4962,97 @@ Pinpointing syntax errors causing script failures
     overflow-x: auto;
     border: 1px solid var(--border);
     border-radius: 10px;
+    background: var(--surface);
   }
 
   .roster-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13px;
+    font-size: 13.5px;
   }
 
   .roster-table th {
-    background: var(--bg);
-    color: var(--muted);
+    background: #f1f5f9;
+    color: var(--text-secondary);
     text-align: left;
-    padding: 10px 10px;
+    padding: 11px 12px;
     font-size: 11.5px;
+    font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1.5px solid var(--border);
     white-space: nowrap;
   }
 
   .roster-table td {
-    padding: 8px 10px;
-    border-bottom: 1px solid rgba(51, 65, 85, 0.6);
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border-light);
     vertical-align: middle;
+    color: var(--text);
   }
 
-  .roster-table tr:hover td { background: rgba(255, 255, 255, 0.02); }
-  .roster-table tr.is-active-row td { background: rgba(59, 130, 246, 0.06); }
+  .roster-table tbody tr:nth-child(even) td {
+    background: #fafcff;
+  }
+
+  .roster-table tbody tr:hover td {
+    background: #f1f5f9;
+  }
+
+  .roster-table tbody tr.is-active-row td {
+    background: #eff6ff;
+  }
+
+  .roster-table tbody tr.is-active-row:hover td {
+    background: #dbeafe;
+  }
 
   .chip-group {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px;
+    gap: 5px;
+    align-items: center;
   }
 
   .chip {
-    background: var(--bg);
-    color: var(--muted);
+    background: var(--surface);
+    color: var(--text-secondary);
     border: 1px solid var(--border);
     border-radius: 6px;
-    padding: 3px 7px;
-    font-size: 11.5px;
+    padding: 4px 8px;
+    font-size: 12px;
     font-weight: 600;
     cursor: pointer;
     user-select: none;
     transition: all 0.12s ease;
   }
-  .chip:hover { border-color: #64748b; color: var(--text); }
+  .chip:hover { border-color: #64748b; background: var(--surface-hover); color: var(--text); }
   .chip.on {
-    background: rgba(239, 68, 68, 0.22);
-    border-color: #ef4444;
-    color: #fecaca;
+    background: var(--danger);
+    border-color: var(--danger);
+    color: #ffffff;
   }
   .chip.lock-on {
-    background: rgba(16, 185, 129, 0.22);
-    border-color: #10b981;
-    color: #a7f3d0;
+    background: var(--success);
+    border-color: var(--success);
+    color: #ffffff;
+  }
+  .chip.lock-off {
+    background: var(--surface);
+    border-color: var(--success-border);
+    color: var(--success);
   }
 
   .date-chip {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    background: rgba(239, 68, 68, 0.2);
-    border: 1px solid rgba(239, 68, 68, 0.5);
-    color: #fecaca;
+    gap: 5px;
+    background: var(--danger-soft);
+    border: 1px solid var(--danger-border);
+    color: var(--danger);
     border-radius: 6px;
-    padding: 2px 6px;
-    font-size: 11px;
+    padding: 3px 7px;
+    font-size: 11.5px;
     font-weight: 600;
   }
   .date-chip button {
@@ -4971,21 +5061,119 @@ Pinpointing syntax errors causing script failures
     color: inherit;
     cursor: pointer;
     padding: 0;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1;
+    font-weight: 700;
   }
 
-  .date-add-input {
-    padding: 3px 6px !important;
-    font-size: 11.5px !important;
-    width: 122px;
+  .date-pick-btn {
+    background: var(--surface);
+    color: var(--accent);
+    border: 1px dashed #93c5fd;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+  .date-pick-btn:hover {
+    background: var(--accent-soft);
+    border-style: solid;
+    border-color: var(--accent);
   }
 
-  /* ================= MODAL & CELL PICKER ================= */
+  /* ================= MINI CALENDAR POPOVER (EXCLUDE DATES) ================= */
+  .cal-popover {
+    position: fixed;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 18px 44px rgba(15, 23, 42, 0.22);
+    width: 280px;
+    padding: 12px;
+    z-index: 1100;
+    display: none;
+  }
+  .cal-popover.open { display: block; }
+
+  .pop-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .pop-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .pop-nav-btn {
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    width: 28px;
+    height: 28px;
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .pop-nav-btn:hover { background: var(--surface-hover); }
+
+  .pop-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .pop-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+  }
+
+  .pop-day {
+    height: 30px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .pop-day:hover:not(:disabled) { background: var(--surface-hover); border-color: var(--border); }
+  .pop-day.selected {
+    background: var(--danger);
+    color: #ffffff;
+    border-color: var(--danger);
+  }
+  .pop-day.weekend {
+    color: #cbd5e1;
+    cursor: default;
+  }
+  .pop-day.empty { cursor: default; }
+
+  .pop-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-light);
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  /* ================= MODALS ================= */
   .modal-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(2, 6, 23, 0.72);
+    background: rgba(15, 23, 42, 0.5);
     display: none;
     align-items: center;
     justify-content: center;
@@ -4999,13 +5187,14 @@ Pinpointing syntax errors causing script failures
     border: 1px solid var(--border);
     border-radius: 12px;
     width: 100%;
-    max-width: 380px;
+    max-width: 390px;
     padding: 18px;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
   }
   .modal-card h3 {
     margin: 0 0 6px;
     font-size: 16px;
+    color: var(--text);
   }
   .modal-sub {
     color: var(--muted);
@@ -5013,7 +5202,7 @@ Pinpointing syntax errors causing script failures
     margin-bottom: 14px;
   }
   .picker-list {
-    max-height: 290px;
+    max-height: 300px;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
@@ -5022,18 +5211,18 @@ Pinpointing syntax errors causing script failures
   }
   .picker-item {
     text-align: left;
-    background: var(--bg);
+    background: var(--surface-soft);
     color: var(--text);
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-light);
     border-radius: 8px;
     padding: 8px 12px;
     font-size: 13.5px;
     font-weight: 500;
     cursor: pointer;
   }
-  .picker-item:hover { border-color: var(--accent); background: var(--surface-2); }
-  .picker-item.selected { border-color: var(--accent); background: rgba(59, 130, 246, 0.22); }
-  .picker-item.special { color: #fde68a; }
+  .picker-item:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .picker-item.selected { border-color: var(--accent); background: #dbeafe; font-weight: 700; }
+  .picker-item.special { color: var(--warn-text); background: var(--warn-soft); border-color: #fde68a; }
 
   .modal-actions {
     display: flex;
@@ -5049,13 +5238,12 @@ Pinpointing syntax errors causing script failures
     right: 20px;
     background: #0f172a;
     color: #f8fafc;
-    border: 1px solid #334155;
     border-left: 4px solid var(--accent);
     padding: 11px 16px;
     border-radius: 8px;
     font-size: 13.5px;
     font-weight: 500;
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.28);
     opacity: 0;
     transform: translateY(10px);
     pointer-events: none;
@@ -5064,18 +5252,21 @@ Pinpointing syntax errors causing script failures
   }
   .toast.show { opacity: 1; transform: translateY(0); }
 
-  /* ================= PERFECT US LETTER PRINT STYLES ================= */
+  /* ================= FULL-PAGE US LETTER LANDSCAPE PRINT (NO URL / DATE HEADERS) ================= */
   @page {
     size: letter landscape;
-    margin: 0.38in;
+    margin: 0;
   }
 
   @media print {
     html, body {
+      width: 11in !important;
+      height: 8.5in !important;
       background: #ffffff !important;
       color: #000000 !important;
       margin: 0 !important;
       padding: 0 !important;
+      overflow: hidden !important;
       -webkit-print-color-adjust: exact !important;
       print-color-adjust: exact !important;
     }
@@ -5086,60 +5277,108 @@ Pinpointing syntax errors causing script failures
 
     .app-shell {
       max-width: none !important;
+      width: 11in !important;
+      height: 8.5in !important;
       margin: 0 !important;
       padding: 0 !important;
     }
 
-    .paper-wrap {
+    #tab-calendar, .paper-wrap {
       display: block !important;
+      width: 11in !important;
+      height: 8.5in !important;
+      margin: 0 !important;
+      padding: 0 !important;
     }
 
     .calendar-paper {
       max-width: none !important;
-      width: 100% !important;
+      width: 11in !important;
+      height: 8.5in !important;
+      border: none !important;
       box-shadow: none !important;
       border-radius: 0 !important;
-      padding: 0 !important;
+      padding: 0.34in 0.38in 0.34in !important;
       margin: 0 !important;
+      display: flex !important;
+      flex-direction: column !important;
     }
 
     .cal-header {
+      flex: 0 0 auto !important;
       margin-bottom: 10px !important;
-      padding-bottom: 6px !important;
+      padding-bottom: 7px !important;
     }
 
     .cal-title {
-      font-size: 21pt !important;
+      font-size: 22pt !important;
+    }
+
+    .cal-subtitle {
+      font-size: 11pt !important;
     }
 
     .cal-table {
+      flex: 1 1 auto !important;
       width: 100% !important;
+      height: 100% !important;
       page-break-inside: avoid !important;
+    }
+
+    .cal-table thead th {
+      font-size: 10.5pt !important;
+      padding: 8px 6px !important;
+      height: 32px !important;
+    }
+
+    .cal-table thead th.shift-col-hdr,
+    .shift-legend-cell {
+      width: 112px !important;
     }
 
     .week-row {
       page-break-inside: avoid !important;
     }
 
-    .day-shifts {
-      min-height: 76px !important;
-      padding: 3px 0 !important;
+    .cal-table td {
+      height: 1px !important; /* Enables inner flex container to stretch to 100% of row height */
     }
 
-    .shift-slot, .shift-time-row {
-      height: 23px !important;
-      font-size: 10.5pt !important;
+    .day-cell-inner {
+      display: flex !important;
+      flex-direction: column !important;
+      height: 100% !important;
     }
 
     .date-strip {
-      height: 22px !important;
-      line-height: 22px !important;
-      font-size: 9.5pt !important;
+      flex: 0 0 auto !important;
+      height: 25px !important;
+      line-height: 25px !important;
+      font-size: 10.5pt !important;
+      padding: 0 9px !important;
     }
 
-    .cal-footer {
-      margin-top: 8px !important;
-      font-size: 9.5pt !important;
+    .holiday-badge {
+      font-size: 9pt !important;
+    }
+
+    .day-shifts {
+      flex: 1 1 auto !important;
+      min-height: 0 !important;
+      padding: 6px 0 !important;
+      justify-content: space-evenly !important;
+    }
+
+    .shift-slot {
+      height: auto !important;
+      font-size: 12pt !important;
+      padding: 2px 6px !important;
+    }
+
+    .shift-time-row {
+      height: auto !important;
+      font-size: 10.5pt !important;
+      padding: 2px 4px !important;
     }
   }
 </style>
@@ -5158,7 +5397,6 @@ Pinpointing syntax errors causing script failures
     <div class="controls">
       <select id="monthSelect" aria-label="Month"></select>
       <select id="yearSelect" aria-label="Year"></select>
-      <button id="lockBtn" class="btn btn-unlocked" title="Lock or unlock this month">🔓 Unlocked</button>
       <button id="generateBtn" class="btn btn-primary">✨ Generate Schedule</button>
       <button id="clearBtn" class="btn btn-danger">Clear</button>
       <button id="printBtn" class="btn btn-print">🖨️ Print</button>
@@ -5167,13 +5405,24 @@ Pinpointing syntax errors causing script failures
 
   <!-- CALENDAR VIEW -->
   <div id="tab-calendar">
-    <div id="summaryBar" class="summary-bar no-print"></div>
+    <div class="status-card no-print">
+      <div class="status-header">
+        <div id="statusMetrics" class="status-metrics"></div>
+        <div class="status-actions">
+          <button id="quickRosterBtn" class="btn btn-sm">Edit Roster</button>
+          <button id="toggleBreakdownBtn" class="btn btn-sm">Shift Counts ▾</button>
+        </div>
+      </div>
+      <div id="breakdownDrawer" class="breakdown-drawer">
+        <div id="breakdownGrid" class="breakdown-grid"></div>
+      </div>
+    </div>
 
     <div class="paper-wrap">
       <div id="calendarPaper" class="calendar-paper">
         <div class="cal-header">
           <h1 id="calTitle" class="cal-title">FLOOR SCHEDULE • JANUARY 2027</h1>
-          <div id="calSubtitle" class="cal-subtitle">Monday – Friday • 10:00 AM – 4:00 PM</div>
+          <div class="cal-subtitle">Monday – Friday • 10:00 AM – 4:00 PM</div>
         </div>
 
         <table class="cal-table" id="calTable">
@@ -5189,11 +5438,6 @@ Pinpointing syntax errors causing script failures
           </thead>
           <tbody id="calBody"></tbody>
         </table>
-
-        <div class="cal-footer">
-          <div id="calFooterLeft"></div>
-          <div id="calFooterRight"></div>
-        </div>
       </div>
     </div>
   </div>
@@ -5202,15 +5446,12 @@ Pinpointing syntax errors causing script failures
   <div id="tab-roster" class="panel no-print">
     <div class="panel-toolbar">
       <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-        <input type="text" id="rosterSearch" placeholder="Search agents..." style="width:210px;" />
+        <input type="text" id="rosterSearch" placeholder="Search agents..." style="width:220px;" />
         <button id="filterCheckedBtn" class="btn">Show Only Checked Names</button>
         <button id="addAgentBtn" class="btn btn-primary">+ Add Agent</button>
       </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <div>
         <button id="resetNamesBtn" class="btn btn-danger">Reset Names for New Month</button>
-        <button id="exportBtn" class="btn" title="Download backup JSON">Export Backup</button>
-        <button id="importBtn" class="btn" title="Restore backup JSON">Import Backup</button>
-        <input type="file" id="importFile" accept=".json" style="display:none;" />
       </div>
     </div>
 
@@ -5218,12 +5459,12 @@ Pinpointing syntax errors causing script failures
       <table class="roster-table">
         <thead>
           <tr>
-            <th style="width:58px; text-align:center;">Active</th>
+            <th style="width:62px; text-align:center;">Active</th>
             <th>Agent Name</th>
             <th>Exclude Days</th>
             <th>Exclude Shifts</th>
             <th>Exclude Dates</th>
-            <th style="text-align:center;">Wed 12–4 Lock</th>
+            <th style="text-align:center;">Special Lock</th>
             <th style="text-align:center; width:64px;">Shifts</th>
             <th style="width:44px;"></th>
           </tr>
@@ -5238,7 +5479,7 @@ Pinpointing syntax errors causing script failures
     <div class="panel-toolbar">
       <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
         <input type="date" id="newHolidayDate" />
-        <input type="text" id="newHolidayName" placeholder="Holiday / Closure Name" style="width:220px;" />
+        <input type="text" id="newHolidayName" placeholder="Holiday / Closure Name" style="width:230px;" />
         <button id="addHolidayBtn" class="btn btn-primary">+ Add Closure Date</button>
       </div>
       <div style="color:var(--muted); font-size:13px;">
@@ -5250,14 +5491,31 @@ Pinpointing syntax errors causing script failures
       <table class="roster-table">
         <thead>
           <tr>
-            <th style="width:150px;">Observed Date</th>
+            <th style="width:160px;">Observed Date</th>
             <th>Holiday Name</th>
-            <th style="width:70px; text-align:right;">Remove</th>
+            <th style="width:90px; text-align:right;">Remove</th>
           </tr>
         </thead>
         <tbody id="holidaysBody"></tbody>
       </table>
     </div>
+  </div>
+</div>
+
+<!-- MINI CALENDAR POPOVER FOR EXCLUDE DATES -->
+<div id="datePopover" class="cal-popover no-print">
+  <div class="pop-header">
+    <button id="popPrev" class="pop-nav-btn" type="button">‹</button>
+    <div id="popTitle" class="pop-title">January 2027</div>
+    <button id="popNext" class="pop-nav-btn" type="button">›</button>
+  </div>
+  <div class="pop-weekdays">
+    <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+  </div>
+  <div id="popGrid" class="pop-grid"></div>
+  <div class="pop-footer">
+    <span>Click weekdays to toggle</span>
+    <button id="popDone" class="btn btn-primary btn-sm" type="button">Done</button>
   </div>
 </div>
 
@@ -5273,7 +5531,7 @@ Pinpointing syntax errors causing script failures
   </div>
 </div>
 
-<!-- CONFIRM / ALERT MODAL -->
+<!-- CONFIRM / ALERT / PROMPT MODAL -->
 <div id="dialogModal" class="modal-backdrop no-print">
   <div class="modal-card">
     <h3 id="dialogTitle">Confirm</h3>
@@ -5292,7 +5550,7 @@ Pinpointing syntax errors causing script failures
 
 <script>
 (() => {
-  const STORAGE_KEY = 'floor_schedule_app_v1';
+  const STORAGE_KEY = 'floor_schedule_app_v2';
   const MONTHS = [
     'January','February','March','April','May','June',
     'July','August','September','October','November','December'
@@ -5308,49 +5566,74 @@ Pinpointing syntax errors causing script failures
   const DEFAULT_HOLIDAYS = {"2026-01-01": "New Year's Day", "2026-01-19": "MLK Jr. Day", "2026-02-16": "Presidents' Day", "2026-05-25": "Memorial Day", "2026-06-19": "Juneteenth", "2026-07-03": "Independence Day", "2026-09-07": "Labor Day", "2026-10-12": "Columbus Day", "2026-11-11": "Veterans Day", "2026-11-26": "Thanksgiving", "2026-12-25": "Christmas Day", "2027-01-01": "New Year's Day", "2027-01-18": "MLK Jr. Day", "2027-02-15": "Presidents' Day", "2027-05-31": "Memorial Day", "2027-06-18": "Juneteenth", "2027-07-05": "Independence Day", "2027-09-06": "Labor Day", "2027-10-11": "Columbus Day", "2027-11-11": "Veterans Day", "2027-11-25": "Thanksgiving", "2027-12-24": "Christmas Day", "2027-12-31": "New Year's Day", "2028-01-17": "MLK Jr. Day", "2028-02-21": "Presidents' Day", "2028-05-29": "Memorial Day", "2028-06-19": "Juneteenth", "2028-07-04": "Independence Day", "2028-09-04": "Labor Day", "2028-10-09": "Columbus Day", "2028-11-10": "Veterans Day", "2028-11-23": "Thanksgiving", "2028-12-25": "Christmas Day", "2029-01-01": "New Year's Day", "2029-01-15": "MLK Jr. Day", "2029-02-19": "Presidents' Day", "2029-05-28": "Memorial Day", "2029-06-19": "Juneteenth", "2029-07-04": "Independence Day", "2029-09-03": "Labor Day", "2029-10-08": "Columbus Day", "2029-11-12": "Veterans Day", "2029-11-22": "Thanksgiving", "2029-12-25": "Christmas Day", "2030-01-01": "New Year's Day", "2030-01-21": "MLK Jr. Day", "2030-02-18": "Presidents' Day", "2030-05-27": "Memorial Day", "2030-06-19": "Juneteenth", "2030-07-04": "Independence Day", "2030-09-02": "Labor Day", "2030-10-14": "Columbus Day", "2030-11-11": "Veterans Day", "2030-11-28": "Thanksgiving", "2030-12-25": "Christmas Day"};
 
   // ================= STATE =================
+  // Roster & Holidays persist in localStorage; the active month's calendar grid starts clean when switching months.
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.roster)) return parsed;
+        if (parsed && Array.isArray(parsed.roster)) {
+          return {
+            month: typeof parsed.month === 'number' ? parsed.month : 0,
+            year: typeof parsed.year === 'number' ? parsed.year : 2027,
+            roster: parsed.roster,
+            holidays: parsed.holidays || JSON.parse(JSON.stringify(DEFAULT_HOLIDAYS)),
+            onlyChecked: Boolean(parsed.onlyChecked),
+            currentGrid: {}
+          };
+        }
       }
     } catch (e) {}
     return {
-      month: 0,      // January
+      month: 0,
       year: 2027,
       roster: JSON.parse(JSON.stringify(DEFAULT_ROSTER)),
       holidays: JSON.parse(JSON.stringify(DEFAULT_HOLIDAYS)),
-      schedules: {}, // key "YYYY-MM" -> { "YYYY-MM-DD": [s0, s1, s2] }
-      locks: {},     // key "YYYY-MM" -> boolean
-      onlyChecked: false
+      onlyChecked: false,
+      currentGrid: {}
     };
   }
 
   let state = loadState();
+  let breakdownOpen = false;
+
   function saveState() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        month: state.month,
+        year: state.year,
+        roster: state.roster,
+        holidays: state.holidays,
+        onlyChecked: state.onlyChecked
+      }));
+    } catch (e) {}
   }
 
-  function monthKey(y = state.year, m = state.month) {
-    return `${y}-${String(m + 1).padStart(2, '0')}`;
+  function isSherry(agent) {
+    return agent.name.trim().toLowerCase() === 'sherry gallo';
   }
 
   function formatIso(d) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
+  function formatShortIso(iso) {
+    const parts = iso.split('-');
+    if (parts.length !== 3) return iso;
+    const m = parseInt(parts[1], 10) - 1;
+    const d = parseInt(parts[2], 10);
+    return `${SHORT_MONTHS[m] || ''} ${d}`;
+  }
+
   function getMonthGridWeeks(year, month) {
-    // Build Mon-Fri weeks covering every weekday in the month (4, 5, or 6 weeks as needed)
     const firstOfMonth = new Date(year, month, 1);
     const lastOfMonth = new Date(year, month + 1, 0);
 
-    // Find Monday of the first week containing a weekday of this month
     let start = new Date(firstOfMonth);
     const dow = start.getDay();
-    if (dow === 0) start.setDate(2);        // Sun -> Mon the 2nd
-    else if (dow === 6) start.setDate(3);   // Sat -> Mon the 3rd
-    else start.setDate(1 - (dow - 1));      // Tue-Fri -> preceding Monday
+    if (dow === 0) start.setDate(2);
+    else if (dow === 6) start.setDate(3);
+    else start.setDate(1 - (dow - 1));
 
     const weeks = [];
     let cursor = new Date(start);
@@ -5377,16 +5660,6 @@ Pinpointing syntax errors causing script failures
     return weeks;
   }
 
-  function getCurrentMonthData() {
-    const key = monthKey();
-    if (!state.schedules[key]) state.schedules[key] = {};
-    return state.schedules[key];
-  }
-
-  function isCurrentLocked() {
-    return Boolean(state.locks[monthKey()]);
-  }
-
   function isHoliday(iso) {
     return Object.prototype.hasOwnProperty.call(state.holidays, iso) ? state.holidays[iso] : null;
   }
@@ -5395,12 +5668,11 @@ Pinpointing syntax errors causing script failures
     const counts = {};
     state.roster.forEach(a => { counts[a.name] = 0; });
     const weeks = getMonthGridWeeks(state.year, state.month);
-    const data = getCurrentMonthData();
 
     weeks.forEach(week => {
       week.forEach(day => {
         if (!day.inMonth) return;
-        const slots = data[day.iso] || ['', '', ''];
+        const slots = state.currentGrid[day.iso] || ['', '', ''];
         slots.forEach(name => {
           if (name && Object.prototype.hasOwnProperty.call(counts, name)) {
             counts[name]++;
@@ -5413,23 +5685,19 @@ Pinpointing syntax errors causing script failures
 
   // ================= 250-TRIAL EQUITABLE GENERATOR =================
   function generateSchedule() {
-    if (isCurrentLocked()) {
-      showAlert('Schedule is Locked', 'Click "🔒 Locked" at the top to unlock this month before generating a new schedule.');
-      return;
-    }
-
     const activeAgents = state.roster.filter(a => a.active);
     if (activeAgents.length === 0) {
-      showAlert('No Active Agents', 'Open the "Roster & Exclusions" tab and check at least one Active agent first.');
+      showAlert('No Active Agents', 'Open "Roster & Exclusions" and check at least one Active agent first.');
       return;
     }
 
-    const poolAgents = activeAgents.filter(a => !a.wedLock);
-    const wedLockAgent = activeAgents.find(a => a.wedLock) || null;
+    const wedLockAgent = activeAgents.find(a => isSherry(a) && a.wedLock) || null;
+    const poolAgents = activeAgents.filter(a => !(isSherry(a) && a.wedLock));
     const weeks = getMonthGridWeeks(state.year, state.month);
-    const data = getCurrentMonthData();
 
-    // Baseline trackers from pre-existing / locked slots
+    // Always build a fresh grid for the selected month so re-clicking Generate gives a brand-new balanced rotation
+    const freshGrid = {};
+
     const base = {
       total: {},
       weekCounts: weeks.map(() => ({})),
@@ -5467,27 +5735,20 @@ Pinpointing syntax errors causing script failures
         if (!day.inMonth) return;
         const hol = isHoliday(day.iso);
         if (hol) {
-          data[day.iso] = ['', 'Office Closed', ''];
+          freshGrid[day.iso] = ['', 'Office Closed', ''];
           return;
         }
 
-        if (!Array.isArray(data[day.iso]) || data[day.iso].length !== 3) {
-          data[day.iso] = ['', '', ''];
-        }
+        freshGrid[day.iso] = ['', '', ''];
 
-        // Clear stale Office Closed if holiday was removed
-        for (let si = 0; si < 3; si++) {
-          if (data[day.iso][si] === 'Office Closed') data[day.iso][si] = '';
-        }
-
-        // Apply standing Wed 12-4 Lock
+        // Apply Sherry Gallo's special Wed 12-4 Lock if active & enabled
         if (di === 2 && wedLockAgent && !wedLockAgent.excludeDates.includes(day.iso)) {
-          if (!data[day.iso][1]) data[day.iso][1] = wedLockAgent.name;
-          if (!data[day.iso][2]) data[day.iso][2] = wedLockAgent.name;
+          freshGrid[day.iso][1] = wedLockAgent.name;
+          freshGrid[day.iso][2] = wedLockAgent.name;
         }
 
         for (let si = 0; si < 3; si++) {
-          const existing = (data[day.iso][si] || '').trim();
+          const existing = freshGrid[day.iso][si];
           if (existing) {
             recordBase(existing, wi, di, si);
           } else {
@@ -5512,13 +5773,12 @@ Pinpointing syntax errors causing script failures
 
       if (bestTrial) {
         bestTrial.assignments.forEach(({ iso, si, name }) => {
-          if (!data[iso]) data[iso] = ['', '', ''];
-          data[iso][si] = name;
+          freshGrid[iso][si] = name;
         });
       }
     }
 
-    saveState();
+    state.currentGrid = freshGrid;
     renderAll();
     showToast(`Generated balanced schedule for ${MONTHS[state.month]} ${state.year}.`);
   }
@@ -5614,24 +5874,9 @@ Pinpointing syntax errors causing script failures
 
   // ================= RENDERING =================
   function renderCalendar() {
-    const locked = isCurrentLocked();
-    const lockBtn = document.getElementById('lockBtn');
-    lockBtn.textContent = locked ? '🔒 Locked' : '🔓 Unlocked';
-    lockBtn.className = `btn ${locked ? 'btn-locked' : 'btn-unlocked'}`;
-
-    const paper = document.getElementById('calendarPaper');
-    paper.classList.toggle('cal-locked', locked);
-
     document.getElementById('calTitle').textContent = `FLOOR SCHEDULE • ${MONTHS[state.month].toUpperCase()} ${state.year}`;
 
-    const wedLockAgent = state.roster.find(a => a.active && a.wedLock);
-    document.getElementById('calFooterLeft').textContent = wedLockAgent
-      ? `Standing Lock: ${wedLockAgent.name} (Wednesdays 12:00 PM – 4:00 PM)`
-      : 'No standing shift lock configured';
-    document.getElementById('calFooterRight').textContent = `${MONTHS[state.month]} ${state.year}`;
-
     const weeks = getMonthGridWeeks(state.year, state.month);
-    const data = getCurrentMonthData();
     const tbody = document.getElementById('calBody');
     tbody.innerHTML = '';
 
@@ -5639,20 +5884,20 @@ Pinpointing syntax errors causing script failures
       const tr = document.createElement('tr');
       tr.className = 'week-row';
 
-      // Left Shift Legend Column
       const legendTd = document.createElement('td');
       legendTd.className = 'shift-legend-cell';
       legendTd.innerHTML = `
-        <div class="date-strip">Hours</div>
-        <div class="day-shifts">
-          <div class="shift-time-row">${SHIFT_LABELS[0]}</div>
-          <div class="shift-time-row">${SHIFT_LABELS[1]}</div>
-          <div class="shift-time-row">${SHIFT_LABELS[2]}</div>
+        <div class="day-cell-inner">
+          <div class="date-strip">Hours</div>
+          <div class="day-shifts">
+            <div class="shift-time-row">${SHIFT_LABELS[0]}</div>
+            <div class="shift-time-row">${SHIFT_LABELS[1]}</div>
+            <div class="shift-time-row">${SHIFT_LABELS[2]}</div>
+          </div>
         </div>
       `;
       tr.appendChild(legendTd);
 
-      // 5 Weekday Columns
       week.forEach(day => {
         const td = document.createElement('td');
         td.className = 'day-cell';
@@ -5661,11 +5906,14 @@ Pinpointing syntax errors causing script failures
         if (!day.inMonth) td.classList.add('out-of-month');
         if (hol) td.classList.add('is-holiday');
 
+        const inner = document.createElement('div');
+        inner.className = 'day-cell-inner';
+
         const dateLabel = `${SHORT_MONTHS[day.date.getMonth()]} ${day.date.getDate()}`;
         const dateStrip = document.createElement('div');
         dateStrip.className = 'date-strip';
         dateStrip.innerHTML = `<span>${day.inMonth ? dateLabel : ''}</span>${hol ? `<span class="holiday-badge">${escapeHtml(hol)}</span>` : ''}`;
-        td.appendChild(dateStrip);
+        inner.appendChild(dateStrip);
 
         const shiftsDiv = document.createElement('div');
         shiftsDiv.className = 'day-shifts';
@@ -5674,8 +5922,8 @@ Pinpointing syntax errors causing script failures
         if (day.inMonth) {
           if (hol) {
             slots = ['', 'Office Closed', ''];
-          } else if (Array.isArray(data[day.iso])) {
-            slots = data[day.iso];
+          } else if (Array.isArray(state.currentGrid[day.iso])) {
+            slots = state.currentGrid[day.iso];
           }
         }
 
@@ -5696,33 +5944,57 @@ Pinpointing syntax errors causing script failures
           shiftsDiv.appendChild(slotDiv);
         }
 
-        td.appendChild(shiftsDiv);
+        inner.appendChild(shiftsDiv);
+        td.appendChild(inner);
         tr.appendChild(td);
       });
 
       tbody.appendChild(tr);
     });
 
-    renderSummaryBar();
+    renderStatusBar();
   }
 
-  function renderSummaryBar() {
-    const bar = document.getElementById('summaryBar');
+  function renderStatusBar() {
+    const metricsEl = document.getElementById('statusMetrics');
+    const gridEl = document.getElementById('breakdownGrid');
+    const drawer = document.getElementById('breakdownDrawer');
+    const toggleBtn = document.getElementById('toggleBreakdownBtn');
+
     const counts = computeShiftCounts();
     const active = state.roster.filter(a => a.active);
+    const totalAssigned = active.reduce((s, a) => s + (counts[a.name] || 0), 0);
+    const poolCounts = active.filter(a => !(isSherry(a) && a.wedLock)).map(a => counts[a.name] || 0);
+
+    let spreadText = 'Not generated yet';
+    if (totalAssigned > 0 && poolCounts.length > 0) {
+      const minC = Math.min(...poolCounts);
+      const maxC = Math.max(...poolCounts);
+      spreadText = minC === maxC ? `${minC} shifts each` : `${minC}–${maxC} shifts each`;
+    }
+
+    metricsEl.innerHTML = `
+      <span><strong>${active.length}</strong> Active Agents</span>
+      <span class="status-dot"></span>
+      <span><strong>${totalAssigned}</strong> Shifts Assigned</span>
+      <span class="status-dot"></span>
+      <span>Balance: <strong>${spreadText}</strong></span>
+    `;
+
+    drawer.classList.toggle('open', breakdownOpen);
+    toggleBtn.textContent = breakdownOpen ? 'Shift Counts ▴' : 'Shift Counts ▾';
 
     if (active.length === 0) {
-      bar.innerHTML = '<span class="summary-label">No active agents selected. Go to Roster &amp; Exclusions to check agents.</span>';
+      gridEl.innerHTML = '<div style="color:var(--muted); font-size:13px;">No active agents checked. Click "Edit Roster" to select agents.</div>';
       return;
     }
 
-    let html = `<span class="summary-label">Shift Counts (${active.length} Active):</span>`;
-    active.forEach(a => {
+    gridEl.innerHTML = active.map(a => {
       const c = counts[a.name] || 0;
-      const cls = a.wedLock ? 'agent-pill locked-pill' : (c === 0 ? 'agent-pill zero' : 'agent-pill');
-      html += `<span class="${cls}">${escapeHtml(a.name)} <span class="cnt">${c}</span></span>`;
-    });
-    bar.innerHTML = html;
+      const isSpecial = isSherry(a) && a.wedLock;
+      const cls = isSpecial ? 'breakdown-item special-lock' : (totalAssigned > 0 && c === 0 ? 'breakdown-item zero' : 'breakdown-item');
+      return `<div class="${cls}"><span>${escapeHtml(a.name)}</span><span class="breakdown-count">${c}</span></div>`;
+    }).join('');
   }
 
   function renderRoster() {
@@ -5752,9 +6024,10 @@ Pinpointing syntax errors causing script failures
       const cb = document.createElement('input');
       cb.type = 'checkbox';
       cb.checked = agent.active;
-      cb.style.width = '16px';
-      cb.style.height = '16px';
+      cb.style.width = '17px';
+      cb.style.height = '17px';
       cb.style.cursor = 'pointer';
+      cb.style.accentColor = '#2563eb';
       cb.addEventListener('change', () => {
         agent.active = cb.checked;
         saveState();
@@ -5809,16 +6082,15 @@ Pinpointing syntax errors causing script failures
       tdShifts.appendChild(shiftWrap);
       tr.appendChild(tdShifts);
 
-      // Exclude Dates
+      // Exclude Dates (Clickable Calendar Dropdown + chips)
       const tdDates = document.createElement('td');
       const datesWrap = document.createElement('div');
       datesWrap.className = 'chip-group';
-      datesWrap.style.alignItems = 'center';
 
       agent.excludeDates.forEach(dt => {
         const dChip = document.createElement('span');
         dChip.className = 'date-chip';
-        dChip.innerHTML = `${escapeHtml(dt)} <button title="Remove">&times;</button>`;
+        dChip.innerHTML = `${escapeHtml(formatShortIso(dt))} <button title="Remove">&times;</button>`;
         dChip.querySelector('button').addEventListener('click', () => {
           agent.excludeDates = agent.excludeDates.filter(x => x !== dt);
           saveState();
@@ -5827,35 +6099,34 @@ Pinpointing syntax errors causing script failures
         datesWrap.appendChild(dChip);
       });
 
-      const dtInput = document.createElement('input');
-      dtInput.type = 'date';
-      dtInput.className = 'date-add-input';
-      dtInput.addEventListener('change', () => {
-        if (dtInput.value && !agent.excludeDates.includes(dtInput.value)) {
-          agent.excludeDates.push(dtInput.value);
-          agent.excludeDates.sort();
-          saveState();
-          renderRoster();
-        }
+      const pickBtn = document.createElement('button');
+      pickBtn.type = 'button';
+      pickBtn.className = 'date-pick-btn';
+      pickBtn.textContent = agent.excludeDates.length ? '📅 + Dates' : '📅 Pick Dates';
+      pickBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        openDatePopover(agent, pickBtn);
       });
-      datesWrap.appendChild(dtInput);
+      datesWrap.appendChild(pickBtn);
       tdDates.appendChild(datesWrap);
       tr.appendChild(tdDates);
 
-      // Wed 12-4 Lock
+      // Special Lock (Sherry Gallo ONLY)
       const tdLock = document.createElement('td');
       tdLock.style.textAlign = 'center';
-      const lockChip = document.createElement('span');
-      lockChip.className = 'chip' + (agent.wedLock ? ' lock-on' : '');
-      lockChip.textContent = agent.wedLock ? 'Locked Wed 12–4' : 'Off';
-      lockChip.addEventListener('click', () => {
-        const next = !agent.wedLock;
-        state.roster.forEach(a => { a.wedLock = false; });
-        agent.wedLock = next;
-        saveState();
-        renderAll();
-      });
-      tdLock.appendChild(lockChip);
+      if (isSherry(agent)) {
+        const lockChip = document.createElement('span');
+        lockChip.className = 'chip ' + (agent.wedLock ? 'lock-on' : 'lock-off');
+        lockChip.textContent = agent.wedLock ? '✓ Wed 12–4 Locked' : 'Wed 12–4 Lock: Off';
+        lockChip.addEventListener('click', () => {
+          agent.wedLock = !agent.wedLock;
+          saveState();
+          renderAll();
+        });
+        tdLock.appendChild(lockChip);
+      } else {
+        tdLock.innerHTML = '<span style="color:#cbd5e1;">—</span>';
+      }
       tr.appendChild(tdLock);
 
       // Shifts Assigned
@@ -5868,8 +6139,7 @@ Pinpointing syntax errors causing script failures
       // Delete Agent
       const tdDel = document.createElement('td');
       const delBtn = document.createElement('button');
-      delBtn.className = 'btn';
-      delBtn.style.padding = '4px 8px';
+      delBtn.className = 'btn btn-sm';
       delBtn.textContent = '×';
       delBtn.title = 'Remove agent from roster';
       delBtn.addEventListener('click', () => {
@@ -5897,7 +6167,7 @@ Pinpointing syntax errors causing script failures
       tr.innerHTML = `
         <td style="font-weight:600;">${escapeHtml(iso)}</td>
         <td>${escapeHtml(name)}</td>
-        <td style="text-align:right;"><button class="btn btn-danger" style="padding:4px 9px;">Remove</button></td>
+        <td style="text-align:right;"><button class="btn btn-danger btn-sm">Remove</button></td>
       `;
       tr.querySelector('button').addEventListener('click', () => {
         delete state.holidays[iso];
@@ -5915,13 +6185,110 @@ Pinpointing syntax errors causing script failures
     renderHolidays();
   }
 
-  // ================= CELL PICKER =================
-  function openCellPicker(day, shiftIdx, currentVal) {
-    if (isCurrentLocked()) {
-      showAlert('Schedule is Locked', 'This month is locked to prevent accidental edits.\n\nClick "🔒 Locked" in the top bar to unlock it first.');
-      return;
+  // ================= CLICKABLE MINI CALENDAR POPOVER =================
+  const popover = document.getElementById('datePopover');
+  let popAgent = null;
+  let popYear = state.year;
+  let popMonth = state.month;
+
+  function openDatePopover(agent, anchorEl) {
+    popAgent = agent;
+    popYear = state.year;
+    popMonth = state.month;
+    renderDatePopover();
+
+    popover.classList.add('open');
+    const rect = anchorEl.getBoundingClientRect();
+    const popW = 280;
+    const popH = 290;
+    let left = rect.left;
+    let top = rect.bottom + 6;
+    if (left + popW > window.innerWidth - 12) left = window.innerWidth - popW - 12;
+    if (left < 12) left = 12;
+    if (top + popH > window.innerHeight - 12) top = Math.max(12, rect.top - popH - 6);
+
+    popover.style.left = `${left}px`;
+    popover.style.top = `${top}px`;
+  }
+
+  function renderDatePopover() {
+    if (!popAgent) return;
+    document.getElementById('popTitle').textContent = `${MONTHS[popMonth]} ${popYear}`;
+    const grid = document.getElementById('popGrid');
+    grid.innerHTML = '';
+
+    const firstDow = new Date(popYear, popMonth, 1).getDay();
+    const daysInMonth = new Date(popYear, popMonth + 1, 0).getDate();
+
+    for (let i = 0; i < firstDow; i++) {
+      const empty = document.createElement('button');
+      empty.type = 'button';
+      empty.className = 'pop-day empty';
+      empty.disabled = true;
+      grid.appendChild(empty);
     }
 
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dt = new Date(popYear, popMonth, d);
+      const dow = dt.getDay();
+      const iso = formatIso(dt);
+      const isWeekend = dow === 0 || dow === 6;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pop-day';
+      btn.textContent = d;
+
+      if (isWeekend) {
+        btn.classList.add('weekend');
+        btn.disabled = true;
+      } else {
+        if (popAgent.excludeDates.includes(iso)) btn.classList.add('selected');
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          const idx = popAgent.excludeDates.indexOf(iso);
+          if (idx === -1) {
+            popAgent.excludeDates.push(iso);
+            popAgent.excludeDates.sort();
+          } else {
+            popAgent.excludeDates.splice(idx, 1);
+          }
+          saveState();
+          renderDatePopover();
+          renderRoster();
+        });
+      }
+      grid.appendChild(btn);
+    }
+  }
+
+  document.getElementById('popPrev').addEventListener('click', e => {
+    e.stopPropagation();
+    popMonth--;
+    if (popMonth < 0) { popMonth = 11; popYear--; }
+    renderDatePopover();
+  });
+
+  document.getElementById('popNext').addEventListener('click', e => {
+    e.stopPropagation();
+    popMonth++;
+    if (popMonth > 11) { popMonth = 0; popYear++; }
+    renderDatePopover();
+  });
+
+  document.getElementById('popDone').addEventListener('click', e => {
+    e.stopPropagation();
+    popover.classList.remove('open');
+  });
+
+  document.addEventListener('click', e => {
+    if (popover.classList.contains('open') && !popover.contains(e.target)) {
+      popover.classList.remove('open');
+    }
+  });
+
+  // ================= CELL PICKER =================
+  function openCellPicker(day, shiftIdx, currentVal) {
     const modal = document.getElementById('pickerModal');
     const title = document.getElementById('pickerTitle');
     const sub = document.getElementById('pickerSub');
@@ -5945,12 +6312,10 @@ Pinpointing syntax errors causing script failures
       btn.className = 'picker-item' + (opt.special ? ' special' : '') + (opt.val === currentVal ? ' selected' : '');
       btn.textContent = opt.label;
       btn.addEventListener('click', () => {
-        const data = getCurrentMonthData();
-        if (!Array.isArray(data[day.iso]) || data[day.iso].length !== 3) {
-          data[day.iso] = ['', '', ''];
+        if (!Array.isArray(state.currentGrid[day.iso]) || state.currentGrid[day.iso].length !== 3) {
+          state.currentGrid[day.iso] = ['', '', ''];
         }
-        data[day.iso][shiftIdx] = opt.val;
-        saveState();
+        state.currentGrid[day.iso][shiftIdx] = opt.val;
         modal.classList.remove('open');
         renderAll();
       });
@@ -6039,6 +6404,7 @@ Pinpointing syntax errors causing script failures
   monthSel.value = state.month;
   monthSel.addEventListener('change', () => {
     state.month = Number(monthSel.value);
+    state.currentGrid = {}; // Always start clean when switching months
     saveState();
     renderAll();
   });
@@ -6053,44 +6419,37 @@ Pinpointing syntax errors causing script failures
   yearSel.value = state.year;
   yearSel.addEventListener('change', () => {
     state.year = Number(yearSel.value);
+    state.currentGrid = {}; // Always start clean when switching years
     saveState();
     renderAll();
   });
 
-  // Tabs
+  function switchTab(target) {
+    popover.classList.remove('open');
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === target));
+    document.getElementById('tab-calendar').style.display = target === 'calendar' ? 'block' : 'none';
+    document.getElementById('tab-roster').classList.toggle('active', target === 'roster');
+    document.getElementById('tab-holidays').classList.toggle('active', target === 'holidays');
+  }
+
   document.querySelectorAll('.tab-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      const target = btn.dataset.tab;
-      document.getElementById('tab-calendar').style.display = target === 'calendar' ? 'block' : 'none';
-      document.getElementById('tab-roster').classList.toggle('active', target === 'roster');
-      document.getElementById('tab-holidays').classList.toggle('active', target === 'holidays');
-    });
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
   });
 
-  // Topbar Buttons
-  document.getElementById('lockBtn').addEventListener('click', () => {
-    const key = monthKey();
-    state.locks[key] = !state.locks[key];
-    saveState();
-    renderCalendar();
-    showToast(state.locks[key] ? 'Schedule locked.' : 'Schedule unlocked.');
+  document.getElementById('quickRosterBtn').addEventListener('click', () => switchTab('roster'));
+  document.getElementById('toggleBreakdownBtn').addEventListener('click', () => {
+    breakdownOpen = !breakdownOpen;
+    renderStatusBar();
   });
 
   document.getElementById('generateBtn').addEventListener('click', generateSchedule);
 
   document.getElementById('clearBtn').addEventListener('click', () => {
-    if (isCurrentLocked()) {
-      showAlert('Schedule is Locked', 'Unlock this month before clearing the calendar.');
-      return;
-    }
     showConfirm(
       'Clear Calendar?',
       `Clear all assigned names for ${MONTHS[state.month]} ${state.year}? (Holidays stay marked as Office Closed.)`,
       () => {
-        state.schedules[monthKey()] = {};
-        saveState();
+        state.currentGrid = {};
         renderAll();
         showToast('Calendar cleared.');
       }
@@ -6098,8 +6457,7 @@ Pinpointing syntax errors causing script failures
   });
 
   document.getElementById('printBtn').addEventListener('click', () => {
-    // Switch to calendar tab first if user clicked print from another tab
-    document.querySelector('.tab-btn[data-tab="calendar"]').click();
+    switchTab('calendar');
     setTimeout(() => window.print(), 60);
   });
 
@@ -6132,7 +6490,7 @@ Pinpointing syntax errors causing script failures
   document.getElementById('resetNamesBtn').addEventListener('click', () => {
     showConfirm(
       'Reset Names for New Month?',
-      'This will:\n• Show all agents\n• Uncheck all Active boxes\n• Clear all Day, Shift, and Date exclusions\n\nAgent names and the Wed 12–4 Lock will NOT be affected.',
+      'This will:\n• Show all agents\n• Uncheck all Active boxes\n• Clear all Day, Shift, and Date exclusions\n\nAgent names and Sherry Gallo\'s Wed 12–4 Lock will NOT be affected.',
       () => {
         state.onlyChecked = false;
         state.roster.forEach(a => {
@@ -6162,44 +6520,6 @@ Pinpointing syntax errors causing script failures
     saveState();
     renderAll();
     showToast(`Added holiday: ${n} (${d}).`);
-  });
-
-  // Backup Export / Import
-  document.getElementById('exportBtn').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `floor-schedule-backup-${monthKey()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast('Backup file downloaded.');
-  });
-
-  document.getElementById('importBtn').addEventListener('click', () => {
-    document.getElementById('importFile').click();
-  });
-
-  document.getElementById('importFile').addEventListener('change', e => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const imported = JSON.parse(reader.result);
-        if (!imported || !Array.isArray(imported.roster)) throw new Error('Invalid file');
-        state = imported;
-        monthSel.value = state.month;
-        yearSel.value = state.year;
-        saveState();
-        renderAll();
-        showToast('Backup restored successfully.');
-      } catch (err) {
-        showAlert('Import Failed', 'That file does not appear to be a valid Floor Schedule backup.');
-      }
-    };
-    reader.readAsText(file);
-    e.target.value = '';
   });
 
   // Modal Dismiss
