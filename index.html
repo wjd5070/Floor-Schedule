@@ -6,7 +6,7 @@
 <title>Floor Schedule</title>
 <style>
   :root {
-    --bg: #eef2f6;
+    --bg: #eef1f5;
     --surface: #ffffff;
     --surface-soft: #f8fafc;
     --surface-hover: #f1f5f9;
@@ -15,18 +15,20 @@
     --text: #0f172a;
     --text-secondary: #334155;
     --muted: #64748b;
-    --accent: #2563eb;
-    --accent-hover: #1d4ed8;
-    --accent-soft: #eff6ff;
+    --accent: #1e293b;
+    --accent-hover: #0f172a;
+    --accent-soft: #f1f5f9;
+    --generate: #059669;
+    --generate-hover: #047857;
     --danger: #dc2626;
     --danger-soft: #fef2f2;
     --danger-border: #fca5a5;
     --success: #059669;
     --success-soft: #ecfdf5;
     --success-border: #6ee7b7;
-    --warn-soft: #fffbeb;
-    --warn-border: #fcd34d;
-    --warn-text: #b45309;
+    --warn-soft: #fef3c7;
+    --warn-border: #f59e0b;
+    --warn-text: #92400e;
 
     /* Printable Paper Colors */
     --paper-bg: #ffffff;
@@ -36,11 +38,11 @@
     --paper-header-bg: #1e293b;
     --paper-header-ink: #ffffff;
     --paper-date-bg: #f1f5f9;
-    --paper-holiday-bg: #fef2f2;
+    --paper-holiday-bg: #fee2e2;
     --paper-holiday-ink: #991b1b;
-    --paper-halfday-bg: #fffbeb;
+    --paper-halfday-bg: #fef3c7;
     --paper-halfday-ink: #92400e;
-    --paper-out-bg: #f8fafc;
+    --paper-out-bg: #f1f5f9;
   }
 
   * { box-sizing: border-box; }
@@ -118,7 +120,7 @@
   }
   select:focus, input:focus {
     border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    box-shadow: 0 0 0 3px rgba(30, 41, 59, 0.12);
   }
 
   .btn {
@@ -142,6 +144,21 @@
   .btn-primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
   .btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
 
+  .btn-generate {
+    background: var(--generate);
+    border-color: var(--generate);
+    color: #ffffff;
+    padding: 8px 18px;
+    font-size: 14px;
+    letter-spacing: 0.01em;
+    box-shadow: 0 2px 8px rgba(5, 150, 105, 0.28);
+  }
+  .btn-generate:hover:not(:disabled) {
+    background: var(--generate-hover);
+    border-color: var(--generate-hover);
+    box-shadow: 0 3px 12px rgba(4, 120, 87, 0.34);
+  }
+
   .btn-print { background: #0f172a; border-color: #0f172a; color: #ffffff; }
   .btn-print:hover:not(:disabled) { background: #1e293b; border-color: #1e293b; }
 
@@ -159,9 +176,9 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    background: #eff6ff;
-    border: 1.5px solid var(--accent);
-    color: #1e40af;
+    background: #f1f5f9;
+    border: 1.5px solid #334155;
+    color: #0f172a;
     border-radius: 10px;
     padding: 9px 14px;
     margin-bottom: 12px;
@@ -181,12 +198,27 @@
   }
 
   .status-header {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    justify-content: space-between;
     gap: 10px;
-    padding: 9px 14px;
+    padding: 10px 14px;
+  }
+  .status-center {
+    grid-column: 2;
+    display: flex;
+    justify-content: center;
+  }
+  .status-header .status-actions {
+    grid-column: 3;
+    justify-self: end;
+  }
+  @media (max-width: 680px) {
+    .status-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
   }
 
   .status-metrics {
@@ -427,22 +459,23 @@
   }
 
   .shift-slot:hover {
-    background: #eff6ff;
+    background: #e2e8f0;
   }
 
   .shift-slot.is-pinned {
-    box-shadow: inset 3px 0 0 #3b82f6;
+    background: #ecfdf5;
+    box-shadow: inset 4px 0 0 #059669;
   }
 
   .shift-slot.swap-source {
-    background: #dbeafe !important;
-    outline: 2px solid var(--accent);
+    background: #e2e8f0 !important;
+    outline: 2px solid #0f172a;
     font-weight: 700;
   }
 
   .shift-slot.drag-over {
-    background: #dbeafe !important;
-    outline: 2px dashed var(--accent);
+    background: #d1fae5 !important;
+    outline: 2px dashed #059669;
   }
 
   .day-cell.out-of-month {
@@ -461,10 +494,13 @@
     background: var(--paper-holiday-bg);
   }
   .day-cell.is-holiday .date-strip {
-    background: #fee2e2;
+    background: #fecaca;
     color: var(--paper-holiday-ink);
   }
 
+  .day-cell.is-halfday {
+    background: #fffbeb;
+  }
   .day-cell.is-halfday .date-strip {
     background: var(--paper-halfday-bg);
     color: var(--paper-halfday-ink);
@@ -477,18 +513,21 @@
   }
 
   .shift-slot.val-noshift {
-    color: #94a3b8;
+    background: #f1f5f9;
+    color: #64748b;
     font-style: italic;
     font-size: 12px;
   }
 
   .shift-slot.val-timeoff {
-    color: #b45309;
+    background: #fef3c7;
+    color: #92400e;
+    font-weight: 600;
     font-style: italic;
   }
 
   .shift-slot.val-unfilled {
-    background: #fef3c7;
+    background: #fde68a;
     color: #92400e;
     font-weight: 700;
   }
@@ -548,8 +587,8 @@
 
   .roster-table tbody tr:nth-child(even) td { background: #fafcff; }
   .roster-table tbody tr:hover td { background: #f1f5f9; }
-  .roster-table tbody tr.is-active-row td { background: #eff6ff; }
-  .roster-table tbody tr.is-active-row:hover td { background: #dbeafe; }
+  .roster-table tbody tr.is-active-row td { background: #f0fdf4; }
+  .roster-table tbody tr.is-active-row:hover td { background: #dcfce7; }
 
   .chip-group {
     display: flex;
@@ -622,8 +661,8 @@
 
   .date-pick-btn {
     background: var(--surface);
-    color: var(--accent);
-    border: 1px dashed #93c5fd;
+    color: var(--text-secondary);
+    border: 1px dashed #94a3b8;
     border-radius: 6px;
     padding: 4px 8px;
     font-size: 12px;
@@ -632,9 +671,10 @@
     transition: all 0.12s ease;
   }
   .date-pick-btn:hover {
-    background: var(--accent-soft);
+    background: var(--surface-hover);
     border-style: solid;
-    border-color: var(--accent);
+    border-color: #475569;
+    color: var(--text);
   }
 
   /* ================= MINI CALENDAR POPOVER ================= */
@@ -741,11 +781,11 @@
     width: 100%;
     justify-content: center;
     margin-bottom: 10px;
-    background: var(--accent-soft);
-    border-color: #93c5fd;
-    color: var(--accent);
+    background: #f1f5f9;
+    border-color: #94a3b8;
+    color: #0f172a;
   }
-  .picker-swap-btn:hover { background: #dbeafe !important; }
+  .picker-swap-btn:hover { background: #e2e8f0 !important; }
 
   .picker-list {
     max-height: 320px;
@@ -770,12 +810,28 @@
     font-weight: 500;
     cursor: pointer;
   }
-  .picker-item:hover { border-color: var(--accent); background: var(--accent-soft); }
-  .picker-item.selected { border-color: var(--accent); background: #dbeafe; font-weight: 700; }
-  .picker-item.special { color: var(--warn-text); background: var(--warn-soft); border-color: #fde68a; }
-  .picker-item.has-conflict {
-    background: #fffbeb;
-    border-color: #fde68a;
+  .picker-item:hover { border-color: #64748b; background: #f1f5f9; }
+  .picker-item.selected { border-color: #0f172a; background: #e2e8f0; font-weight: 700; }
+  .picker-item.special { color: var(--warn-text); background: #fffbeb; border-color: #fcd34d; }
+  .picker-item.has-exclusion {
+    background: #dc2626;
+    border-color: #b91c1c;
+    color: #ffffff;
+  }
+  .picker-item.has-exclusion:hover {
+    background: #b91c1c;
+    border-color: #991b1b;
+    color: #ffffff;
+  }
+  .picker-item.has-warning {
+    background: #d97706;
+    border-color: #b45309;
+    color: #ffffff;
+  }
+  .picker-item.has-warning:hover {
+    background: #b45309;
+    border-color: #92400e;
+    color: #ffffff;
   }
   .conflict-tags {
     display: flex;
@@ -786,15 +842,15 @@
   .conflict-tag {
     font-size: 10.5px;
     font-weight: 700;
-    padding: 2px 6px;
+    padding: 2px 7px;
     border-radius: 4px;
-    background: #fee2e2;
-    color: #991b1b;
+    background: #ffffff;
+    color: #dc2626;
     white-space: nowrap;
   }
   .conflict-tag.warn {
-    background: #fef3c7;
-    color: #92400e;
+    background: #ffffff;
+    color: #b45309;
   }
 
   .modal-actions {
@@ -920,6 +976,9 @@
       box-shadow: none !important;
       outline: none !important;
     }
+    .shift-slot.is-pinned {
+      background: transparent !important;
+    }
     .shift-time-row {
       height: auto !important;
       font-size: 10.5pt !important;
@@ -942,7 +1001,6 @@
     <div class="controls">
       <select id="monthSelect" aria-label="Month"></select>
       <select id="yearSelect" aria-label="Year"></select>
-      <button id="generateBtn" class="btn btn-primary">✨ Generate Schedule</button>
       <button id="undoBtn" class="btn" disabled title="Undo last calendar change">↩ Undo</button>
       <button id="clearBtn" class="btn btn-danger">Clear</button>
       <button id="printBtn" class="btn btn-print">🖨️ Print</button>
@@ -958,7 +1016,10 @@
   <!-- CALENDAR VIEW -->
   <div id="tab-calendar">
     <div class="status-card no-print">
-      <div class="status-header" style="justify-content: flex-end;">
+      <div class="status-header">
+        <div class="status-center">
+          <button id="generateBtn" class="btn btn-generate">✨ Generate Schedule</button>
+        </div>
         <div class="status-actions">
           <button id="quickRosterBtn" class="btn btn-sm">Edit Roster</button>
           <button id="toggleBreakdownBtn" class="btn btn-sm">Shift Counts ▾</button>
@@ -1013,6 +1074,7 @@
             <th>Agent Name</th>
             <th>Exclude Days</th>
             <th>Exclude Shifts</th>
+            <th>Exclude Weeks</th>
             <th>Exclude Dates</th>
             <th style="text-align:center;">Special Lock</th>
             <th style="text-align:center; width:64px;">Shifts</th>
@@ -1142,6 +1204,9 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.roster)) {
+          parsed.roster.forEach(a => {
+            if (!Array.isArray(a.excludeWeeks)) a.excludeWeeks = [];
+          });
           return {
             month: typeof parsed.month === 'number' ? parsed.month : 0,
             year: typeof parsed.year === 'number' ? parsed.year : 2027,
@@ -1158,7 +1223,7 @@
     return {
       month: 0,
       year: 2027,
-      roster: JSON.parse(JSON.stringify(DEFAULT_ROSTER)),
+      roster: JSON.parse(JSON.stringify(DEFAULT_ROSTER)).map(a => ({ ...a, excludeWeeks: a.excludeWeeks || [] })),
       holidays: JSON.parse(JSON.stringify(DEFAULT_HOLIDAYS)),
       onlyChecked: false,
       currentGrid: {},
@@ -1217,6 +1282,15 @@
 
   function isSherry(agent) {
     return agent.name.trim().toLowerCase() === 'sherry gallo';
+  }
+
+  function compareByLastName(aName, bName) {
+    const aParts = String(aName || '').trim().split(/\s+/);
+    const bParts = String(bName || '').trim().split(/\s+/);
+    const aLast = (aParts[aParts.length - 1] || '').toLowerCase();
+    const bLast = (bParts[bParts.length - 1] || '').toLowerCase();
+    if (aLast !== bLast) return aLast.localeCompare(bLast);
+    return String(aName || '').localeCompare(String(bName || ''));
   }
 
   function formatIso(d) {
@@ -1399,7 +1473,7 @@
           }
         }
 
-        if (di === 2 && wedLockAgent && !wedLockAgent.excludeDates.includes(day.iso)) {
+        if (di === 2 && wedLockAgent && !wedLockAgent.excludeDates.includes(day.iso) && !(wedLockAgent.excludeWeeks || []).includes(wi + 1)) {
           if (!freshGrid[day.iso][1] && !state.pinnedSlots[slotKey(day.iso, 1)]) {
             freshGrid[day.iso][1] = wedLockAgent.name;
           }
@@ -1479,6 +1553,7 @@
         !a.excludeDays.includes(dayName) &&
         !a.excludeShifts.includes('all') &&
         !a.excludeShifts.includes(si) &&
+        !(a.excludeWeeks || []).includes(wi + 1) &&
         !a.excludeDates.includes(iso)
       );
 
@@ -1589,7 +1664,7 @@
     const tbody = document.getElementById('calBody');
     tbody.innerHTML = '';
 
-    weeks.forEach(week => {
+    weeks.forEach((week, wi) => {
       const tr = document.createElement('tr');
       tr.className = 'week-row';
 
@@ -1703,7 +1778,7 @@
               if (swapSource) {
                 executeSwap(swapSource.iso, swapSource.si, day.iso, si);
               } else {
-                openCellPicker(day, si, val);
+                openCellPicker(day, si, val, wi);
               }
             });
           } else if (day.inMonth) {
@@ -1730,7 +1805,7 @@
     const toggleBtn = document.getElementById('toggleBreakdownBtn');
 
     const counts = computeShiftCounts();
-    const active = state.roster.filter(a => a.active);
+    const active = state.roster.filter(a => a.active).sort((a, b) => compareByLastName(a.name, b.name));
     const totalAssigned = active.reduce((s, a) => s + (counts[a.name] || 0), 0);
 
     drawer.classList.toggle('open', breakdownOpen);
@@ -1753,6 +1828,7 @@
     const tbody = document.getElementById('rosterBody');
     const query = (document.getElementById('rosterSearch').value || '').trim().toLowerCase();
     const counts = computeShiftCounts();
+    const monthWeeks = getMonthGridWeeks(state.year, state.month);
 
     const filterBtn = document.getElementById('filterCheckedBtn');
     filterBtn.textContent = state.onlyChecked ? 'Show All Agents' : 'Show Only Checked Names';
@@ -1778,7 +1854,7 @@
       cb.style.width = '17px';
       cb.style.height = '17px';
       cb.style.cursor = 'pointer';
-      cb.style.accentColor = '#2563eb';
+      cb.style.accentColor = '#1e293b';
       cb.addEventListener('change', () => {
         agent.active = cb.checked;
         saveState();
@@ -1829,6 +1905,37 @@
       });
       tdShifts.appendChild(shiftWrap);
       tr.appendChild(tdShifts);
+
+      // Exclude Weeks (dynamic Wk 1 .. Wk N for current month)
+      const tdWeeks = document.createElement('td');
+      const weekWrap = document.createElement('div');
+      weekWrap.className = 'chip-group';
+      if (!Array.isArray(agent.excludeWeeks)) agent.excludeWeeks = [];
+      monthWeeks.forEach((wkDays, wIdx) => {
+        const wkNum = wIdx + 1;
+        const inMonthDays = wkDays.filter(d => d.inMonth);
+        const firstD = inMonthDays[0] || wkDays[0];
+        const lastD = inMonthDays[inMonthDays.length - 1] || wkDays[wkDays.length - 1];
+        const rangeTip = `${SHORT_MONTHS[firstD.date.getMonth()]} ${firstD.date.getDate()} – ${SHORT_MONTHS[lastD.date.getMonth()]} ${lastD.date.getDate()}`;
+        const chip = document.createElement('span');
+        chip.className = 'chip' + (agent.excludeWeeks.includes(wkNum) ? ' on' : '');
+        chip.textContent = `Wk ${wkNum}`;
+        chip.title = `Exclude Week ${wkNum} (${rangeTip})`;
+        chip.addEventListener('click', () => {
+          const pos = agent.excludeWeeks.indexOf(wkNum);
+          if (pos === -1) {
+            agent.excludeWeeks.push(wkNum);
+            agent.excludeWeeks.sort((a, b) => a - b);
+          } else {
+            agent.excludeWeeks.splice(pos, 1);
+          }
+          saveState();
+          renderRoster();
+        });
+        weekWrap.appendChild(chip);
+      });
+      tdWeeks.appendChild(weekWrap);
+      tr.appendChild(tdWeeks);
 
       const tdDates = document.createElement('td');
       const datesWrap = document.createElement('div');
@@ -2039,7 +2146,7 @@
   });
 
   // ================= CELL PICKER WITH CONFLICT TAGS & SWAP =================
-  function getAgentConflictsForSlot(agent, day, shiftIdx) {
+  function getAgentConflictsForSlot(agent, day, shiftIdx, weekIdx) {
     const tags = [];
     const daySlots = Array.isArray(state.currentGrid[day.iso]) ? state.currentGrid[day.iso] : ['', '', ''];
     const workingOtherSlotToday = daySlots.some((nm, idx) => idx !== shiftIdx && nm === agent.name);
@@ -2048,11 +2155,14 @@
     if (agent.excludeShifts.includes('all') || agent.excludeShifts.includes(shiftIdx)) {
       tags.push({ text: `No ${SHIFT_SHORT[shiftIdx]}`, level: 'err' });
     }
+    if (typeof weekIdx === 'number' && (agent.excludeWeeks || []).includes(weekIdx + 1)) {
+      tags.push({ text: `No Wk ${weekIdx + 1}`, level: 'err' });
+    }
     if (agent.excludeDates.includes(day.iso)) tags.push({ text: 'Excluded date', level: 'err' });
     return tags;
   }
 
-  function openCellPicker(day, shiftIdx, currentVal) {
+  function openCellPicker(day, shiftIdx, currentVal, weekIdx) {
     const modal = document.getElementById('pickerModal');
     const title = document.getElementById('pickerTitle');
     const sub = document.getElementById('pickerSub');
@@ -2102,13 +2212,18 @@
       list.appendChild(btn);
     });
 
-    const activeAgents = state.roster.filter(a => a.active).sort((a, b) => a.name.localeCompare(b.name));
+    const activeAgents = state.roster.filter(a => a.active).sort((a, b) => compareByLastName(a.name, b.name));
     activeAgents.forEach(agent => {
-      const conflicts = getAgentConflictsForSlot(agent, day, shiftIdx);
+      const conflicts = getAgentConflictsForSlot(agent, day, shiftIdx, weekIdx);
+      const hasExclusion = conflicts.some(c => c.level === 'err');
+      const hasWarning = !hasExclusion && conflicts.some(c => c.level === 'warn');
       const btn = document.createElement('button');
-      btn.className = 'picker-item' + (agent.name === currentVal ? ' selected' : '') + (conflicts.length ? ' has-conflict' : '');
+      btn.className =
+        'picker-item' +
+        (agent.name === currentVal ? ' selected' : '') +
+        (hasExclusion ? ' has-exclusion' : (hasWarning ? ' has-warning' : ''));
       const tagsHtml = conflicts.length
-        ? `<span class="conflict-tags">${conflicts.map(c => `<span class="conflict-tag ${c.level === 'warn' ? 'warn' : ''}">${escapeHtml(c.text)}</span>`).join('')}</span>`
+        ? `<span class="conflict-tags">${conflicts.map(c => `<span class="conflict-tag ${!hasExclusion && c.level === 'warn' ? 'warn' : ''}">${escapeHtml(c.text)}</span>`).join('')}</span>`
         : '';
       btn.innerHTML = `<span>${escapeHtml(agent.name)}</span>${tagsHtml}`;
       btn.addEventListener('click', () => {
@@ -2161,7 +2276,7 @@
       '<style>' +
       'body { background: #eef2f6; padding: 18px; }' +
       '.print-helper-bar { max-width: 11in; margin: 0 auto 14px; display: flex; align-items: center; justify-content: space-between; background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 13.5px; }' +
-      '.print-helper-bar button { background: #2563eb; color: #fff; border: none; border-radius: 7px; padding: 7px 14px; font-weight: 700; cursor: pointer; font-size: 13.5px; }' +
+      '.print-helper-bar button { background: #059669; color: #fff; border: none; border-radius: 7px; padding: 7px 14px; font-weight: 700; cursor: pointer; font-size: 13.5px; }' +
       '.calendar-paper { max-width: 11in; margin: 0 auto; }' +
       '.shift-slot.is-pinned { box-shadow: none !important; }' +
       '</style></head><body>' +
@@ -2250,7 +2365,7 @@
     helper.id = 'printHelperBar';
     helper.className = 'no-print';
     helper.style.cssText = 'max-width:11in;margin:0 auto 14px;display:flex;align-items:center;justify-content:space-between;background:#0f172a;color:#fff;padding:10px 16px;border-radius:10px;font-size:13.5px;gap:12px;flex-wrap:wrap;';
-    helper.innerHTML = '<span><strong>Print View Ready</strong> — Check <strong>Background graphics</strong> in your print dialog.</span><div style="display:flex;gap:8px;"><button type="button" id="backToMainBtn" style="background:#334155;color:#fff;border:none;border-radius:7px;padding:7px 14px;font-weight:600;cursor:pointer;font-size:13.5px;">← Back to Main Page</button><button type="button" id="printNowBtn" style="background:#2563eb;color:#fff;border:none;border-radius:7px;padding:7px 14px;font-weight:700;cursor:pointer;font-size:13.5px;">🖨️ Print Now</button></div>';
+    helper.innerHTML = '<span><strong>Print View Ready</strong> — Check <strong>Background graphics</strong> in your print dialog.</span><div style="display:flex;gap:8px;"><button type="button" id="backToMainBtn" style="background:#334155;color:#fff;border:none;border-radius:7px;padding:7px 14px;font-weight:600;cursor:pointer;font-size:13.5px;">← Back to Main Page</button><button type="button" id="printNowBtn" style="background:#059669;color:#fff;border:none;border-radius:7px;padding:7px 14px;font-weight:700;cursor:pointer;font-size:13.5px;">🖨️ Print Now</button></div>';
     helper.querySelector('#printNowBtn').addEventListener('click', () => window.print());
     helper.querySelector('#backToMainBtn').addEventListener('click', () => {
       helper.remove();
@@ -2453,10 +2568,11 @@
         active: true,
         excludeDays: [],
         excludeShifts: [],
+        excludeWeeks: [],
         excludeDates: [],
         wedLock: false
       });
-      state.roster.sort((a, b) => a.name.localeCompare(b.name));
+      state.roster.sort((a, b) => compareByLastName(a.name, b.name));
       saveState();
       renderAll();
       showToast(`Added ${name}.`);
@@ -2466,13 +2582,14 @@
   document.getElementById('resetNamesBtn').addEventListener('click', () => {
     showConfirm(
       'Reset Names for New Month?',
-      'This will:\n• Show all agents\n• Uncheck all Active boxes\n• Clear all Day, Shift, and Date exclusions\n\nAgent names and Sherry Gallo\'s Wed 12–4 Lock will NOT be affected.',
+      'This will:\n• Show all agents\n• Uncheck all Active boxes\n• Clear all Day, Shift, Week, and Date exclusions\n\nAgent names and Sherry Gallo\'s Wed 12–4 Lock will NOT be affected.',
       () => {
         state.onlyChecked = false;
         state.roster.forEach(a => {
           a.active = false;
           a.excludeDays = [];
           a.excludeShifts = [];
+          a.excludeWeeks = [];
           a.excludeDates = [];
         });
         saveState();
