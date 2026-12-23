@@ -2093,21 +2093,33 @@
     modal.classList.add('open');
   }
 
-  // ================= BOMBPROOF PRINT (WORKS INSIDE GOOGLE SITES IFRAMES) =================
-  function handlePrint() {
-    switchTab('calendar');
-    cancelSwapMode();
+  // ================= BOMBPROOF PRINT (ESCAPES GOOGLE SITES IFRAME SANDBOX) =================
+  function encodePrintPayload() {
+    const payload = {
+      m: state.month,
+      y: state.year,
+      g: state.currentGrid,
+      h: state.holidays
+    };
+    const json = JSON.stringify(payload);
+    // UTF-8 safe base64
+    return btoa(unescape(encodeURIComponent(json)));
+  }
 
-    const inIframe = window.self !== window.top;
-    if (!inIframe) {
-      setTimeout(() => window.print(), 60);
-      return;
+  function decodePrintPayload(b64) {
+    try {
+      const json = decodeURIComponent(escape(atob(b64)));
+      return JSON.parse(json);
+    } catch (e) {
+      return null;
     }
+  }
 
+  function buildStandalonePrintHtml() {
     const paperHtml = document.getElementById('calendarPaper').outerHTML;
     const styleTags = Array.from(document.querySelectorAll('style')).map(s => s.outerHTML).join('\n');
     const closeScript = '</' + 'script>';
-    const standalone =
+    return (
       '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8" />' +
       '<title>Floor Schedule — ' + MONTHS[state.month] + ' ' + state.year + '</title>' +
       styleTags +
@@ -2124,22 +2136,93 @@
       '</div>' +
       paperHtml +
       '<script>window.addEventListener("load", function(){ setTimeout(function(){ window.print(); }, 200); });' + closeScript +
-      '</body></html>';
+      '</body></html>'
+    );
+  }
 
+  function handlePrint() {
+    switchTab('calendar');
+    cancelSwapMode();
+
+    const inIframe = window.self !== window.top;
+    if (!inIframe) {
+      setTimeout(() => window.print(), 60);
+      return;
+    }
+
+    // Inside a Google Sites iframe, window.print() and blob: popups are blocked by sandbox rules.
+    // Open this exact HTTPS page in a new unsandboxed tab with the schedule encoded in #print=...
+    const host = (window.location.hostname || '').toLowerCase();
+    const isRealHostedPage =
+      window.location.protocol.startsWith('http') &&
+      host &&
+      !host.includes('googleusercontent.com') &&
+      !host.includes('gstatic.com');
+
+    if (isRealHostedPage) {
+      const baseUrl = window.location.href.split('#')[0];
+      const printUrl = baseUrl + '#print=' + encodeURIComponent(encodePrintPayload());
+      const a = document.createElement('a');
+      a.href = printUrl;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast('Opened full-page Print View in a new tab.');
+      return;
+    }
+
+    // Fallback for raw "Embed Code" Google Sites blocks: download a self-printing HTML sheet
     try {
+      const standalone = buildStandalonePrintHtml();
       const blob = new Blob([standalone], { type: 'text/html' });
-      const blobUrl = URL.createObjectURL(blob);
-      const win = window.open(blobUrl, '_blank');
-      if (win) {
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
-        return;
-      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Floor_Schedule_${MONTHS[state.month]}_${state.year}.html`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 15000);
+      showToast('Downloaded print-ready calendar — double-click it to print.');
+      return;
     } catch (e) {}
 
-    try {
-      window.print();
-    } catch (e) {}
-    showToast('Allow popups for this site (or press Ctrl+P) to print.');
+    window.print();
+  }
+
+  function initPrintOnlyModeIfRequested() {
+    const hash = window.location.hash || '';
+    if (!hash.startsWith('#print=')) return false;
+
+    const encoded = decodeURIComponent(hash.slice(7));
+    const data = decodePrintPayload(encoded);
+    if (!data) return false;
+
+    state.month = typeof data.m === 'number' ? data.m : state.month;
+    state.year = typeof data.y === 'number' ? data.y : state.year;
+    state.currentGrid = data.g || {};
+    state.holidays = normalizeHolidays(data.h);
+    state.pinnedSlots = {};
+
+    // Hide all interactive UI and show only a clean print bar + the full-page calendar
+    document.querySelectorAll('.topbar, .status-card, .swap-banner, #tab-roster, #tab-holidays').forEach(el => {
+      el.style.display = 'none';
+    });
+
+    const helper = document.createElement('div');
+    helper.className = 'no-print';
+    helper.style.cssText = 'max-width:11in;margin:0 auto 14px;display:flex;align-items:center;justify-content:space-between;background:#0f172a;color:#fff;padding:10px 16px;border-radius:10px;font-size:13.5px;gap:12px;';
+    helper.innerHTML = '<span><strong>Print View Ready</strong> — Make sure <strong>Background graphics</strong> is checked in your print dialog.</span><button type="button" style="background:#2563eb;color:#fff;border:none;border-radius:7px;padding:7px 14px;font-weight:700;cursor:pointer;font-size:13.5px;">🖨️ Print Now</button>';
+    helper.querySelector('button').addEventListener('click', () => window.print());
+
+    const shell = document.querySelector('.app-shell');
+    shell.insertBefore(helper, shell.firstChild);
+
+    renderCalendar();
+    setTimeout(() => window.print(), 250);
+    return true;
   }
 
   // ================= MODALS & TOAST =================
@@ -2376,8 +2459,10 @@
     if (e.target.id === 'pickerModal') e.target.classList.remove('open');
   });
 
-  updateUndoButton();
-  renderAll();
+  if (!initPrintOnlyModeIfRequested()) {
+    updateUndoButton();
+    renderAll();
+  }
 })();
 </script>
 </body>
