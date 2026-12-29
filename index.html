@@ -3584,4 +3584,272 @@
     input.value = '';
     const cancelBtn = document.getElementById('dialogCancel');
     cancelBtn.style.display = 'inline-flex';
-    cancelBtn.onc
+    cancelBtn.onclick = () => modal.classList.remove('open');
+    const submit = () => {
+      const val = normalizeName(input.value);
+      if (!val) return;
+      modal.classList.remove('open');
+      onSubmit(val);
+    };
+    const okBtn = document.getElementById('dialogOk');
+    okBtn.textContent = 'Add';
+    okBtn.onclick = submit;
+    input.onkeydown = e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submit();
+      }
+    };
+    modal.classList.add('open');
+    setTimeout(() => input.focus(), 50);
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
+  }
+
+  // ================= INIT CONTROLS =================
+  const monthSel = document.getElementById('monthSelect');
+  MONTHS.forEach((m, i) => {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = m;
+    monthSel.appendChild(opt);
+  });
+  monthSel.value = state.month;
+
+  const yearSel = document.getElementById('yearSelect');
+  let maxYearOption = Math.max(MIN_YEAR + 10, state.year + 2);
+
+  function populateYearSelect() {
+    yearSel.innerHTML = '';
+    for (let y = MIN_YEAR; y <= maxYearOption; y++) {
+      const opt = document.createElement('option');
+      opt.value = y;
+      opt.textContent = y;
+      yearSel.appendChild(opt);
+    }
+    yearSel.value = state.year;
+  }
+
+  populateYearSelect();
+
+  function switchActiveMonth(newYear, newMonth) {
+    commitActiveRefsToSchedules();
+    state.year = newYear;
+    state.month = newMonth;
+    if (state.year >= maxYearOption - 1) {
+      maxYearOption = state.year + 5;
+      populateYearSelect();
+    }
+    if (holidayFilterMode !== 'all') {
+      holidayFilterMode = String(state.year);
+    }
+    ensureHolidaysForYear(state.year);
+    loadMonthIntoActiveRefs(state.year, state.month);
+    cancelSwapMode();
+    updateUndoButton();
+    saveState();
+    renderAll();
+  }
+
+  document.getElementById('holidayYearFilter').addEventListener('change', e => {
+    holidayFilterMode = e.target.value;
+    if (holidayFilterMode !== 'all') {
+      ensureHolidaysForYear(Number(holidayFilterMode));
+    }
+    renderHolidays();
+  });
+
+  monthSel.addEventListener('change', () => {
+    switchActiveMonth(state.year, Number(monthSel.value));
+  });
+
+  yearSel.addEventListener('change', () => {
+    switchActiveMonth(Number(yearSel.value), state.month);
+  });
+
+  function switchTab(target) {
+    popover.classList.remove('open');
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === target));
+    document.getElementById('tab-calendar').style.display = target === 'calendar' ? 'block' : 'none';
+    document.getElementById('tab-roster').classList.toggle('active', target === 'roster');
+    document.getElementById('tab-holidays').classList.toggle('active', target === 'holidays');
+  }
+
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  document.getElementById('generateBtn').addEventListener('click', generateSchedule);
+  document.getElementById('undoBtn').addEventListener('click', performUndo);
+  document.getElementById('cancelSwapBtn').addEventListener('click', () => {
+    cancelSwapMode();
+    renderCalendar();
+  });
+
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    showConfirm(
+      'Clear Calendar?',
+      `Clear all assigned names (including manual edits) for ${MONTHS[state.month]} ${state.year}? (Holidays stay marked.)`,
+      () => {
+        pushUndo();
+        state.currentGrid = {};
+        state.pinnedSlots = {};
+        state.clearedSlots = {};
+        cancelSwapMode();
+        saveState();
+        renderAll();
+        showToast('Calendar cleared.');
+      }
+    );
+  });
+
+  document.getElementById('printBtn').addEventListener('click', handlePrint);
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if (swapSource) { cancelSwapMode(); renderCalendar(); }
+      document.getElementById('dialogModal').classList.remove('open');
+      document.getElementById('pickerModal').classList.remove('open');
+      if (popover.classList.contains('open')) {
+        popover.classList.remove('open');
+      } else {
+        closeExclusionsModal();
+      }
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+      const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+      if (tag !== 'input' && tag !== 'textarea' && undoStack.length > 0) {
+        e.preventDefault();
+        performUndo();
+      }
+    }
+  });
+
+  // Roster Controls
+  document.getElementById('rosterSearch').addEventListener('input', renderRoster);
+  document.getElementById('filterCheckedBtn').addEventListener('click', () => {
+    state.onlyChecked = !state.onlyChecked;
+    saveState();
+    renderRoster();
+  });
+
+  document.getElementById('addAgentBtn').addEventListener('click', () => {
+    showPrompt('Add Agent', 'Enter the agent\'s full name:', name => {
+      const cleanName = normalizeName(name);
+      const lower = cleanName.toLowerCase();
+      if (state.roster.some(a => normalizeName(a.name).toLowerCase() === lower)) {
+        showAlert('Duplicate Agent', `"${cleanName}" is already on the roster.`);
+        return;
+      }
+      delete state.deletedDefaultNames[lower];
+      state.roster.push({
+        id: 'ag_' + Date.now(),
+        name: cleanName,
+        active: true,
+        excludeDays: [],
+        excludeShifts: [],
+        excludeWeeks: [],
+        excludeDates: [],
+        wedLock: false
+      });
+      state.roster.sort((a, b) => compareByLastName(a.name, b.name));
+      saveState();
+      renderAll();
+      showToast(`Added ${cleanName}.`, 'success');
+    });
+  });
+
+  document.getElementById('resetNamesBtn').addEventListener('click', () => {
+    showConfirm(
+      'Reset Roster?',
+      'This will:\n• Show all agents\n• Uncheck all Active boxes\n• Clear all Day, Shift, Week, and Date exclusions\n\nAgent names and Sherry Gallo\'s Wed 12–4 Lock will NOT be affected.',
+      () => {
+        pushUndo();
+        state.onlyChecked = false;
+        state.roster.forEach(a => {
+          a.active = false;
+          a.excludeDays = [];
+          a.excludeShifts = [];
+          a.excludeWeeks = [];
+          a.excludeDates = [];
+        });
+        saveState();
+        renderAll();
+        showToast('Roster reset for new month.');
+      }
+    );
+  });
+
+  // Holidays Control
+  document.getElementById('addHolidayBtn').addEventListener('click', () => {
+    const d = document.getElementById('newHolidayDate').value;
+    const n = document.getElementById('newHolidayName').value.trim();
+    const t = document.getElementById('newHolidayType').value === 'half' ? 'half' : 'full';
+    if (!d || !n) {
+      showAlert('Missing Info', 'Select a date and enter a holiday or closure name.');
+      return;
+    }
+    if (d < getTodayIso()) {
+      showAlert('Past Date', 'Past dates are automatically cleared on load. Choose today or a future date.');
+      return;
+    }
+
+    const commitHoliday = () => {
+      pushUndo();
+      state.holidays[d] = { name: n, type: t, source: 'manual' };
+      delete state.deletedHolidays[d];
+      reconcileHolidayChange(d, t);
+      document.getElementById('newHolidayDate').value = '';
+      document.getElementById('newHolidayName').value = '';
+      const addedYr = d.slice(0, 4);
+      if (holidayFilterMode !== 'all' && holidayFilterMode !== addedYr) {
+        holidayFilterMode = addedYr;
+      }
+      saveState();
+      renderAll();
+      showToast(`Added ${t === 'half' ? 'half-day' : 'full-day'} holiday: ${n} (${d}).`, 'success');
+    };
+
+    const existing = state.holidays[d];
+    if (existing) {
+      const existingLabel = existing.type === 'half' ? 'Half Day' : 'Full Day';
+      const newLabel = t === 'half' ? 'Half Day' : 'Full Day';
+      showConfirm(
+        'Replace Existing Holiday?',
+        `${d} already has "${existing.name}" (${existingLabel}).
+
+Replace it with "${n}" (${newLabel})?`,
+        commitHoliday
+      );
+      return;
+    }
+    commitHoliday();
+  });
+
+  // Modal Dismiss
+  document.getElementById('pickerCancel').addEventListener('click', () => {
+    document.getElementById('pickerModal').classList.remove('open');
+  });
+  document.getElementById('pickerModal').addEventListener('click', e => {
+    if (e.target.id === 'pickerModal') e.target.classList.remove('open');
+  });
+  document.getElementById('exclDoneBtn').addEventListener('click', closeExclusionsModal);
+  document.getElementById('exclusionsModal').addEventListener('click', e => {
+    if (e.target.id === 'exclusionsModal') closeExclusionsModal();
+  });
+  document.getElementById('dialogModal').addEventListener('click', e => {
+    if (e.target.id === 'dialogModal') document.getElementById('dialogModal').classList.remove('open');
+  });
+
+  if (!initPrintOnlyModeIfRequested()) {
+    updateUndoButton();
+    renderAll();
+  }
+})();
+</script>
+</body>
+</html>
