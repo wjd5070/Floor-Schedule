@@ -1807,6 +1807,16 @@
   let dragSource = null;
   let storageWarned = false;
   let isPrintOnlyMode = false;
+  let toastTimer = null;
+  let activeExclAgent = null;
+  let holidayFilterMode = String(state.year);
+  const popover = document.getElementById('datePopover');
+  let popAgent = null;
+  let popYear = state.year;
+  let popMonth = state.month;
+  const monthSel = document.getElementById('monthSelect');
+  const yearSel = document.getElementById('yearSelect');
+  let maxYearOption = Math.max(MIN_YEAR + 10, state.year + 2);
 
   function saveState() {
     if (isPrintOnlyMode) return;
@@ -2775,8 +2785,6 @@
     });
   }
 
-  let activeExclAgent = null;
-
   function getCurrentMonthWeekExclusions(agent) {
     const prefix = monthKey(state.year, state.month) + ':';
     return (agent.excludeWeeks || []).filter(k => typeof k === 'string' && k.startsWith(prefix));
@@ -3103,8 +3111,6 @@
     }
   }
 
-  let holidayFilterMode = String(state.year);
-
   function populateHolidayYearFilter() {
     const sel = document.getElementById('holidayYearFilter');
     if (!sel) return;
@@ -3191,11 +3197,6 @@
   }
 
   // ================= CLICKABLE MINI CALENDAR POPOVER =================
-  const popover = document.getElementById('datePopover');
-  let popAgent = null;
-  let popYear = state.year;
-  let popMonth = state.month;
-
   function openDatePopover(agent, anchorEl) {
     popAgent = agent;
     popYear = state.year;
@@ -3535,7 +3536,6 @@
   }
 
   // ================= MODALS & TOAST =================
-  let toastTimer = null;
   function showToast(msg, type = 'info') {
     const el = document.getElementById('toast');
     el.textContent = msg;
@@ -3611,7 +3611,6 @@
   }
 
   // ================= INIT CONTROLS =================
-  const monthSel = document.getElementById('monthSelect');
   MONTHS.forEach((m, i) => {
     const opt = document.createElement('option');
     opt.value = i;
@@ -3619,9 +3618,6 @@
     monthSel.appendChild(opt);
   });
   monthSel.value = state.month;
-
-  const yearSel = document.getElementById('yearSelect');
-  let maxYearOption = Math.max(MIN_YEAR + 10, state.year + 2);
 
   function populateYearSelect() {
     yearSel.innerHTML = '';
@@ -3820,9 +3816,7 @@
       const newLabel = t === 'half' ? 'Half Day' : 'Full Day';
       showConfirm(
         'Replace Existing Holiday?',
-        `${d} already has "${existing.name}" (${existingLabel}).
-
-Replace it with "${n}" (${newLabel})?`,
+        `${d} already has "${existing.name}" (${existingLabel}).\n\nReplace it with "${n}" (${newLabel})?`,
         commitHoliday
       );
       return;
