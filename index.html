@@ -495,6 +495,14 @@
     box-shadow: inset 4px 0 0 #059669;
   }
 
+  .shift-slot.is-inactive-agent,
+  .day-cell.is-holiday .shift-slot.holiday-override.is-inactive-agent {
+    background: #fef2f2 !important;
+    outline: 1.5px dashed #dc2626;
+    color: #991b1b !important;
+    font-weight: 600;
+  }
+
   .shift-slot.swap-source {
     background: #e2e8f0 !important;
     outline: 2px solid #0f172a;
@@ -799,6 +807,12 @@
     color: var(--muted);
     margin-bottom: 7px;
   }
+  .excl-other-note {
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
 
   /* ================= MINI CALENDAR POPOVER ================= */
   .cal-popover {
@@ -1003,6 +1017,9 @@
     z-index: 1200;
   }
   .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.warn { border-left-color: #f59e0b; }
+  .toast.error { border-left-color: #ef4444; }
+  .toast.success { border-left-color: #10b981; }
 
   /* ================= FULL-PAGE US LETTER LANDSCAPE PRINT ================= */
   @page {
@@ -1101,6 +1118,12 @@
     }
     .shift-slot.is-pinned {
       background: transparent !important;
+    }
+    .shift-slot.is-inactive-agent,
+    .day-cell.is-holiday .shift-slot.holiday-override.is-inactive-agent {
+      background: transparent !important;
+      outline: none !important;
+      color: #000000 !important;
     }
     .day-cell.is-holiday .shift-slot.holiday-override {
       background: #ffffff !important;
@@ -1299,15 +1322,145 @@
   const DAY_SHORT = ['Mon','Tue','Wed','Thu','Fri'];
   const SHIFT_LABELS = ['10:00 – 12:00', '12:00 – 2:00', '2:00 – 4:00'];
   const SHIFT_SHORT = ['10–12', '12–2', '2–4'];
+  const SPECIAL_LABELS = new Set(['No Shift', 'Office Closed', 'Time Off']);
   const OPTIMIZER_TRIALS = 250;
   const MAX_UNDO = 25;
+  const MIN_YEAR = Math.max(2027, new Date().getFullYear());
 
   const DEFAULT_ROSTER = [{"id": "ag_1", "name": "Dana Abate", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_2", "name": "Cathy Agan", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_3", "name": "Jessica Andrews", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_4", "name": "Bob Badolato", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_5", "name": "Mary Ball", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_6", "name": "Claire Barone", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_7", "name": "Mary Beale", "active": true, "excludeDays": ["Monday", "Friday"], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_8", "name": "Lavinia Beulah", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_9", "name": "Elizabeth Bewley", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_10", "name": "Genevieve Biscardi", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_11", "name": "Laura Blenman", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_12", "name": "Nadia Botros", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_13", "name": "Fred Brenes", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_14", "name": "Mark Bruton", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_15", "name": "Patricia Cardamone", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_16", "name": "Joanne Carey-Stewart", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_17", "name": "Alison Centrone", "active": true, "excludeDays": ["Monday"], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_18", "name": "Adria Charles", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_19", "name": "Shelby Charles", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_20", "name": "Carly Childers", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_21", "name": "Alexis Cicala", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_22", "name": "Andrea Connors", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_23", "name": "Michael Jr Contino", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_24", "name": "Mike Contino", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_25", "name": "Grace Cortellini", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_26", "name": "Steve D'Antonio", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_27", "name": "June Duffy", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_28", "name": "Tricia Endres", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_29", "name": "Perri Evanson", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_30", "name": "Paula Ferrara-Garcia", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_31", "name": "JoAnn Furey", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_32", "name": "Pam Gabriel", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_33", "name": "Sherry Gallo", "active": true, "excludeDays": ["Monday", "Tuesday", "Thursday", "Friday"], "excludeShifts": [], "excludeDates": [], "wedLock": true}, {"id": "ag_34", "name": "Fernando Gallard", "active": true, "excludeDays": [], "excludeShifts": [1, 2], "excludeDates": [], "wedLock": false}, {"id": "ag_35", "name": "Becky Hansen", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_36", "name": "Chrissy Higgins", "active": true, "excludeDays": [], "excludeShifts": [0, 1], "excludeDates": [], "wedLock": false}, {"id": "ag_37", "name": "Sandy Hoban", "active": true, "excludeDays": ["Monday"], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_38", "name": "Suzy Hoyle", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_39", "name": "Hugo Hur", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_40", "name": "Carmine Iaccarino", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_41", "name": "Marisa Kaneda", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_42", "name": "Lee Kernen", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_43", "name": "Alyssa Kintsche", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_44", "name": "Candace Lawson", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_45", "name": "Norie Lessig", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_46", "name": "Jeanne Maillet", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_47", "name": "Caitlin Manzo", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_48", "name": "Charlotte Martin", "active": true, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_49", "name": "Anita Martinelli", "active": true, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_50", "name": "Janis Martinicchio", "active": true, "excludeDays": ["Wednesday", "Tuesday", "Friday"], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_51", "name": "J. Vince May", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_52", "name": "Sandra McCulley", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_53", "name": "Lana Morelli", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_54", "name": "Allegra Muhammad", "active": true, "excludeDays": ["Monday", "Wednesday", "Friday"], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_55", "name": "Sue Olshefski", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_56", "name": "Susan Orloff", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_57", "name": "Phyllis Palo", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_58", "name": "Jamilah Perry", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_59", "name": "Reuben Rath", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_60", "name": "Rayme Rempfer", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_61", "name": "Nicole Ritchie", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_62", "name": "Lynn Romolini", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_63", "name": "Nicolas Romolini", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_64", "name": "Christopher Rose", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_65", "name": "Melinda Rose", "active": true, "excludeDays": ["Tuesday", "Thursday"], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_66", "name": "Matt Russo", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_67", "name": "Carolyn Sabatelli", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_68", "name": "Lisa Schatz", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_69", "name": "Gary Scheivert", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_70", "name": "Kurt Scheivert", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_71", "name": "Saundra Shepard", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_72", "name": "Michael Spennato", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_73", "name": "Gwen Skalish", "active": true, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_74", "name": "Steven Skalish", "active": true, "excludeDays": [], "excludeShifts": [0, 2], "excludeDates": [], "wedLock": false}, {"id": "ag_75", "name": "Dylan Terenick", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_76", "name": "Calvin Tran", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_77", "name": "Cheri Turnquest", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_78", "name": "Justice Wallace", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_79", "name": "Lee Warren", "active": true, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_80", "name": "Jeff Webb", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_81", "name": "Donna Wheaton", "active": true, "excludeDays": ["Monday", "Tuesday", "Thursday"], "excludeShifts": [0], "excludeDates": [], "wedLock": false}, {"id": "ag_82", "name": "Barry Wright", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_83", "name": "Matthew Zaiss", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_84", "name": "Katherine Zimmerman", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}];
-  const DEFAULT_HOLIDAYS = {"2027-01-01": {"name": "New Year's Day", "type": "full"}, "2027-01-18": {"name": "MLK Jr. Day", "type": "full"}, "2027-02-15": {"name": "Presidents' Day", "type": "full"}, "2027-05-31": {"name": "Memorial Day", "type": "full"}, "2027-06-18": {"name": "Juneteenth", "type": "full"}, "2027-07-05": {"name": "Independence Day", "type": "full"}, "2027-09-06": {"name": "Labor Day", "type": "full"}, "2027-10-11": {"name": "Columbus Day", "type": "full"}, "2027-11-11": {"name": "Veterans Day", "type": "full"}, "2027-11-25": {"name": "Thanksgiving", "type": "full"}, "2027-12-24": {"name": "Christmas Day", "type": "full"}, "2027-12-31": {"name": "New Year's Day", "type": "full"}, "2028-01-17": {"name": "MLK Jr. Day", "type": "full"}, "2028-02-21": {"name": "Presidents' Day", "type": "full"}, "2028-05-29": {"name": "Memorial Day", "type": "full"}, "2028-06-19": {"name": "Juneteenth", "type": "full"}, "2028-07-04": {"name": "Independence Day", "type": "full"}, "2028-09-04": {"name": "Labor Day", "type": "full"}, "2028-10-09": {"name": "Columbus Day", "type": "full"}, "2028-11-10": {"name": "Veterans Day", "type": "full"}, "2028-11-23": {"name": "Thanksgiving", "type": "full"}, "2028-12-25": {"name": "Christmas Day", "type": "full"}, "2029-01-01": {"name": "New Year's Day", "type": "full"}, "2029-01-15": {"name": "MLK Jr. Day", "type": "full"}, "2029-02-19": {"name": "Presidents' Day", "type": "full"}, "2029-05-28": {"name": "Memorial Day", "type": "full"}, "2029-06-19": {"name": "Juneteenth", "type": "full"}, "2029-07-04": {"name": "Independence Day", "type": "full"}, "2029-09-03": {"name": "Labor Day", "type": "full"}, "2029-10-08": {"name": "Columbus Day", "type": "full"}, "2029-11-12": {"name": "Veterans Day", "type": "full"}, "2029-11-22": {"name": "Thanksgiving", "type": "full"}, "2029-12-25": {"name": "Christmas Day", "type": "full"}, "2030-01-01": {"name": "New Year's Day", "type": "full"}, "2030-01-21": {"name": "MLK Jr. Day", "type": "full"}, "2030-02-18": {"name": "Presidents' Day", "type": "full"}, "2030-05-27": {"name": "Memorial Day", "type": "full"}, "2030-06-19": {"name": "Juneteenth", "type": "full"}, "2030-07-04": {"name": "Independence Day", "type": "full"}, "2030-09-02": {"name": "Labor Day", "type": "full"}, "2030-10-14": {"name": "Columbus Day", "type": "full"}, "2030-11-11": {"name": "Veterans Day", "type": "full"}, "2030-11-28": {"name": "Thanksgiving", "type": "full"}, "2030-12-25": {"name": "Christmas Day", "type": "full"}, "2028-12-24": {"name": "Christmas Eve", "type": "half"}, "2028-12-31": {"name": "New Year's Eve", "type": "half"}, "2029-12-24": {"name": "Christmas Eve", "type": "half"}, "2029-12-31": {"name": "New Year's Eve", "type": "half"}, "2030-12-24": {"name": "Christmas Eve", "type": "half"}, "2030-12-31": {"name": "New Year's Eve", "type": "half"}, "2031-01-01": {"name": "New Year's Day", "type": "full"}, "2031-01-20": {"name": "MLK Jr. Day", "type": "full"}, "2031-02-17": {"name": "Presidents' Day", "type": "full"}, "2031-05-26": {"name": "Memorial Day", "type": "full"}, "2031-06-19": {"name": "Juneteenth", "type": "full"}, "2031-07-04": {"name": "Independence Day", "type": "full"}, "2031-09-01": {"name": "Labor Day", "type": "full"}, "2031-10-13": {"name": "Columbus Day", "type": "full"}, "2031-11-11": {"name": "Veterans Day", "type": "full"}, "2031-11-27": {"name": "Thanksgiving", "type": "full"}, "2031-12-24": {"name": "Christmas Eve", "type": "half"}, "2031-12-25": {"name": "Christmas Day", "type": "full"}, "2031-12-31": {"name": "New Year's Eve", "type": "half"}};
+
+  // Optional custom company holidays added on GitHub (merged automatically into existing browsers)
+  // Example: '2027-03-17': { name: 'Office Retreat', type: 'full' }
+  const CUSTOM_DEFAULT_HOLIDAYS = {};
 
   function getTodayIso() {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  }
+
+  function formatIso(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function formatShortIso(iso) {
+    const parts = iso.split('-');
+    if (parts.length !== 3) return iso;
+    const m = parseInt(parts[1], 10) - 1;
+    const d = parseInt(parts[2], 10);
+    return `${SHORT_MONTHS[m] || ''} ${d}`;
+  }
+
+  function monthKey(year, month) {
+    return `${year}-${String(month + 1).padStart(2, '0')}`;
+  }
+
+  function monthKeyFromIso(iso) {
+    return String(iso || '').slice(0, 7);
+  }
+
+  function parseMonthKey(mk) {
+    const parts = String(mk || '').split('-');
+    if (parts.length !== 2) return null;
+    const y = parseInt(parts[0], 10);
+    const m = parseInt(parts[1], 10) - 1;
+    if (Number.isNaN(y) || Number.isNaN(m) || m < 0 || m > 11) return null;
+    return { year: y, month: m };
+  }
+
+  function weekExclKey(year, month, wkNum) {
+    return `${monthKey(year, month)}:${wkNum}`;
+  }
+
+  function slotKey(iso, si) {
+    return `${iso}|${si}`;
+  }
+
+  function isSpecialOrBlank(val) {
+    if (!val) return true;
+    return SPECIAL_LABELS.has(val) || String(val).includes('UNFILLED');
+  }
+
+  function isAgentNameValue(val) {
+    return Boolean(val) && !isSpecialOrBlank(val);
+  }
+
+  // ================= RULE-BASED HOLIDAY ENGINE (NO 2031 CEILING) =================
+  function observedFixedDate(year, month1, day) {
+    const dt = new Date(year, month1 - 1, day);
+    const dow = dt.getDay();
+    if (dow === 6) dt.setDate(dt.getDate() - 1); // Saturday -> Friday
+    else if (dow === 0) dt.setDate(dt.getDate() + 1); // Sunday -> Monday
+    return dt;
+  }
+
+  function nthWeekdayOfMonth(year, month1, targetDow, n) {
+    const dt = new Date(year, month1 - 1, 1);
+    const offset = (targetDow - dt.getDay() + 7) % 7;
+    dt.setDate(1 + offset + (n - 1) * 7);
+    return dt;
+  }
+
+  function lastWeekdayOfMonth(year, month1, targetDow) {
+    const dt = new Date(year, month1, 0); // last day of month1
+    const offset = (dt.getDay() - targetDow + 7) % 7;
+    dt.setDate(dt.getDate() - offset);
+    return dt;
+  }
+
+  function observedEveDate(year, month1, day) {
+    const dt = new Date(year, month1 - 1, day);
+    const dow = dt.getDay();
+    if (dow === 6) dt.setDate(dt.getDate() - 1); // Saturday -> Friday
+    else if (dow === 0) dt.setDate(dt.getDate() - 2); // Sunday -> preceding Friday
+    return dt;
+  }
+
+  function generateRuleHolidaysForYear(year) {
+    const map = {};
+    const addFull = (dt, name) => {
+      if (dt.getFullYear() === year) {
+        map[formatIso(dt)] = { name, type: 'full' };
+      }
+    };
+
+    // Standard US federal observed holidays (Mon=1, Thu=4)
+    addFull(observedFixedDate(year, 1, 1), "New Year's Day");
+    addFull(nthWeekdayOfMonth(year, 1, 1, 3), 'MLK Jr. Day');
+    addFull(nthWeekdayOfMonth(year, 2, 1, 3), "Presidents' Day");
+    addFull(lastWeekdayOfMonth(year, 5, 1), 'Memorial Day');
+    addFull(observedFixedDate(year, 6, 19), 'Juneteenth');
+    addFull(observedFixedDate(year, 7, 4), 'Independence Day');
+    addFull(nthWeekdayOfMonth(year, 9, 1, 1), 'Labor Day');
+    addFull(nthWeekdayOfMonth(year, 10, 1, 2), 'Columbus Day');
+    addFull(observedFixedDate(year, 11, 11), 'Veterans Day');
+    addFull(nthWeekdayOfMonth(year, 11, 4, 4), 'Thanksgiving');
+    addFull(observedFixedDate(year, 12, 25), 'Christmas Day');
+
+    // Next year's New Year's Day observed on Dec 31 if Jan 1 falls on Saturday
+    const nextNy = observedFixedDate(year + 1, 1, 1);
+    if (nextNy.getFullYear() === year) {
+      addFull(nextNy, "New Year's Day");
+    }
+
+    // Half-day Eves (shift Sat/Sun to preceding Friday; never overwrite a full-day holiday)
+    [
+      [12, 24, 'Christmas Eve'],
+      [12, 31, "New Year's Eve"]
+    ].forEach(([m, d, label]) => {
+      const iso = formatIso(observedEveDate(year, m, d));
+      if (!map[iso]) {
+        map[iso] = { name: label, type: 'half' };
+      }
+    });
+
+    // Apply any custom default holidays for this year
+    Object.entries(CUSTOM_DEFAULT_HOLIDAYS).forEach(([iso, val]) => {
+      if (iso.startsWith(`${year}-`) && val && val.name) {
+        map[iso] = { name: val.name, type: val.type === 'half' ? 'half' : 'full' };
+      }
+    });
+
+    return map;
   }
 
   function prunePastHolidays(holMap) {
@@ -1322,9 +1475,21 @@
     return removed;
   }
 
+  function prunePastDeletedHolidays(delMap) {
+    const todayIso = getTodayIso();
+    let removed = false;
+    Object.keys(delMap).forEach(iso => {
+      if (iso < todayIso) {
+        delete delMap[iso];
+        removed = true;
+      }
+    });
+    return removed;
+  }
+
   function normalizeHolidays(rawMap) {
     const out = {};
-    if (!rawMap || typeof rawMap !== 'object') return JSON.parse(JSON.stringify(DEFAULT_HOLIDAYS));
+    if (!rawMap || typeof rawMap !== 'object') return out;
     Object.entries(rawMap).forEach(([iso, val]) => {
       if (typeof val === 'string') {
         out[iso] = { name: val, type: 'full' };
@@ -1335,76 +1500,283 @@
     return out;
   }
 
+  function cleanupLegacyWeekendEves(holMap) {
+    let changed = false;
+    Object.entries(holMap).forEach(([iso, hol]) => {
+      if (!hol || hol.type !== 'half') return;
+      if (hol.name !== 'Christmas Eve' && hol.name !== "New Year's Eve") return;
+      const parts = iso.split('-');
+      if (parts.length !== 3) return;
+      const m = parseInt(parts[1], 10);
+      const d = parseInt(parts[2], 10);
+      if (m === 12 && (d === 24 || d === 31)) {
+        const dt = new Date(parseInt(parts[0], 10), m - 1, d);
+        if (dt.getDay() === 0 || dt.getDay() === 6) {
+          delete holMap[iso];
+          changed = true;
+        }
+      }
+    });
+    return changed;
+  }
+
+  // Merge missing rule-based holidays for a given year without overwriting existing entries
+  function mergeRuleHolidaysForYear(year, holMap, deletedHolMap) {
+    const todayIso = getTodayIso();
+    const generated = generateRuleHolidaysForYear(year);
+    let added = false;
+    Object.entries(generated).forEach(([iso, val]) => {
+      if (iso < todayIso) return;
+      if (deletedHolMap && deletedHolMap[iso]) return;
+      if (!Object.prototype.hasOwnProperty.call(holMap, iso)) {
+        holMap[iso] = { ...val };
+        added = true;
+      }
+    });
+    return added;
+  }
+
+  function mergeCustomHolidays(holMap, deletedHolMap) {
+    const todayIso = getTodayIso();
+    let added = false;
+    Object.entries(CUSTOM_DEFAULT_HOLIDAYS).forEach(([iso, val]) => {
+      if (iso < todayIso) return;
+      if (deletedHolMap && deletedHolMap[iso]) return;
+      if (!Object.prototype.hasOwnProperty.call(holMap, iso) && val && val.name) {
+        holMap[iso] = { name: val.name, type: val.type === 'half' ? 'half' : 'full' };
+        added = true;
+      }
+    });
+    return added;
+  }
+
+  // ================= NORMALIZE / MERGE ROSTER =================
+  function normalizeName(name) {
+    return String(name || '').replace(/\s+/g, ' ').trim();
+  }
+
+  function normalizeExcludeWeeks(rawWeeks, fallbackYear, fallbackMonth) {
+    if (!Array.isArray(rawWeeks)) return [];
+    const seen = new Set();
+    rawWeeks.forEach(item => {
+      if (typeof item === 'number' && Number.isInteger(item) && item >= 1 && item <= 6) {
+        seen.add(weekExclKey(fallbackYear, fallbackMonth, item));
+      } else if (typeof item === 'string') {
+        const trimmed = item.trim();
+        if (/^\d{4}-\d{2}:[1-6]$/.test(trimmed)) {
+          seen.add(trimmed);
+        } else if (/^[1-6]$/.test(trimmed)) {
+          seen.add(weekExclKey(fallbackYear, fallbackMonth, parseInt(trimmed, 10)));
+        }
+      }
+    });
+    return Array.from(seen).sort();
+  }
+
+  function isWeekExcluded(agent, year, month, wkNum) {
+    return Array.isArray(agent.excludeWeeks) && agent.excludeWeeks.includes(weekExclKey(year, month, wkNum));
+  }
+
+  function mergeDefaultRoster(existingRoster, deletedDefaultNames) {
+    const seenLower = new Set(existingRoster.map(a => normalizeName(a.name).toLowerCase()));
+    let addedCount = 0;
+    DEFAULT_ROSTER.forEach(def => {
+      const cleanName = normalizeName(def.name);
+      const lower = cleanName.toLowerCase();
+      if (!cleanName || seenLower.has(lower)) return;
+      if (deletedDefaultNames && deletedDefaultNames[lower]) return;
+      existingRoster.push({
+        id: def.id || ('ag_def_' + lower.replace(/[^a-z0-9]/g, '_')),
+        name: cleanName,
+        active: Boolean(def.active),
+        excludeDays: Array.isArray(def.excludeDays) ? def.excludeDays.slice() : [],
+        excludeShifts: Array.isArray(def.excludeShifts) ? def.excludeShifts.slice() : [],
+        excludeWeeks: Array.isArray(def.excludeWeeks) ? def.excludeWeeks.slice() : [],
+        excludeDates: Array.isArray(def.excludeDates) ? def.excludeDates.slice() : [],
+        wedLock: Boolean(def.wedLock)
+      });
+      seenLower.add(lower);
+      addedCount++;
+    });
+    if (addedCount > 0) {
+      existingRoster.sort((a, b) => compareByLastName(a.name, b.name));
+    }
+    return addedCount;
+  }
+
   // ================= STATE =================
+  function ensureMonthBucket(mk) {
+    if (!state.schedules || typeof state.schedules !== 'object') state.schedules = {};
+    if (!state.schedules[mk]) {
+      return { grid: {}, pinned: {}, cleared: {} };
+    }
+    const b = state.schedules[mk];
+    return {
+      grid: b.grid && typeof b.grid === 'object' ? b.grid : {},
+      pinned: b.pinned && typeof b.pinned === 'object' ? b.pinned : {},
+      cleared: b.cleared && typeof b.cleared === 'object' ? b.cleared : {}
+    };
+  }
+
+  function loadMonthIntoActiveRefs(year, month) {
+    const bucket = ensureMonthBucket(monthKey(year, month));
+    state.currentGrid = JSON.parse(JSON.stringify(bucket.grid));
+    state.pinnedSlots = JSON.parse(JSON.stringify(bucket.pinned));
+    state.clearedSlots = JSON.parse(JSON.stringify(bucket.cleared));
+  }
+
+  function commitActiveRefsToSchedules() {
+    const mk = monthKey(state.year, state.month);
+    const hasData =
+      Object.keys(state.currentGrid || {}).length > 0 ||
+      Object.keys(state.pinnedSlots || {}).length > 0 ||
+      Object.keys(state.clearedSlots || {}).length > 0;
+    if (hasData) {
+      state.schedules[mk] = {
+        grid: JSON.parse(JSON.stringify(state.currentGrid)),
+        pinned: JSON.parse(JSON.stringify(state.pinnedSlots)),
+        cleared: JSON.parse(JSON.stringify(state.clearedSlots))
+      };
+    } else {
+      delete state.schedules[mk];
+    }
+  }
+
   function loadState() {
+    let loaded = null;
     try {
       const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('floor_schedule_app_v2');
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.roster)) {
-          parsed.roster.forEach(a => {
-            if (!Array.isArray(a.excludeWeeks)) a.excludeWeeks = [];
-          });
-          const loadedHols = normalizeHolidays(parsed.holidays);
-          const has2031 = Object.keys(loadedHols).some(k => k.startsWith('2031-'));
-          if (!has2031) {
-            Object.entries(DEFAULT_HOLIDAYS).forEach(([k, v]) => {
-              if (k.startsWith('2031-')) loadedHols[k] = { ...v };
-            });
-          }
-          let yr = typeof parsed.year === 'number' ? parsed.year : 2027;
-          if (yr < 2027 || yr > 2031) yr = 2027;
-          return {
-            month: typeof parsed.month === 'number' ? parsed.month : 0,
-            year: yr,
-            roster: parsed.roster,
-            holidays: loadedHols,
-            onlyChecked: Boolean(parsed.onlyChecked),
-            currentGrid: {},
-            pinnedSlots: {},
-            clearedSlots: {}
-          };
+          loaded = parsed;
         }
       }
     } catch (e) {}
+
+    if (loaded) {
+      const yrRaw = typeof loaded.year === 'number' ? loaded.year : MIN_YEAR;
+      const yr = yrRaw < MIN_YEAR ? MIN_YEAR : yrRaw;
+      const mo = typeof loaded.month === 'number' && loaded.month >= 0 && loaded.month <= 11 ? loaded.month : 0;
+
+      const deletedDefaultNames = (loaded.deletedDefaultNames && typeof loaded.deletedDefaultNames === 'object')
+        ? { ...loaded.deletedDefaultNames } : {};
+      const deletedHolidays = (loaded.deletedHolidays && typeof loaded.deletedHolidays === 'object')
+        ? { ...loaded.deletedHolidays } : {};
+      prunePastDeletedHolidays(deletedHolidays);
+
+      const roster = loaded.roster.map(a => ({
+        id: a.id || ('ag_' + Math.random().toString(36).slice(2, 9)),
+        name: normalizeName(a.name),
+        active: Boolean(a.active),
+        excludeDays: Array.isArray(a.excludeDays) ? a.excludeDays.slice() : [],
+        excludeShifts: Array.isArray(a.excludeShifts) ? a.excludeShifts.slice() : [],
+        excludeWeeks: normalizeExcludeWeeks(a.excludeWeeks, yrRaw, mo),
+        excludeDates: Array.isArray(a.excludeDates) ? a.excludeDates.slice() : [],
+        wedLock: Boolean(a.wedLock)
+      })).filter(a => a.name);
+
+      // Push newly added GitHub default roster entries without overwriting existing settings
+      const addedRosterCount = mergeDefaultRoster(roster, deletedDefaultNames);
+
+      const holidays = normalizeHolidays(loaded.holidays);
+      const cleanedEves = cleanupLegacyWeekendEves(holidays);
+      let holChanged = cleanedEves;
+      for (let y = MIN_YEAR; y <= MIN_YEAR + 4; y++) {
+        if (mergeRuleHolidaysForYear(y, holidays, deletedHolidays)) holChanged = true;
+      }
+      if (mergeRuleHolidaysForYear(yr, holidays, deletedHolidays)) holChanged = true;
+      if (mergeCustomHolidays(holidays, deletedHolidays)) holChanged = true;
+      if (prunePastHolidays(holidays)) holChanged = true;
+
+      const schedules = (loaded.schedules && typeof loaded.schedules === 'object')
+        ? JSON.parse(JSON.stringify(loaded.schedules)) : {};
+
+      const out = {
+        month: mo,
+        year: yr,
+        roster,
+        holidays,
+        schedules,
+        deletedDefaultNames,
+        deletedHolidays,
+        onlyChecked: Boolean(loaded.onlyChecked),
+        currentGrid: {},
+        pinnedSlots: {},
+        clearedSlots: {},
+        _needsSave: addedRosterCount > 0 || holChanged || yr !== yrRaw
+      };
+      return out;
+    }
+
+    // Fresh browser state
+    const holidays = {};
+    for (let y = MIN_YEAR; y <= MIN_YEAR + 4; y++) {
+      mergeRuleHolidaysForYear(y, holidays, {});
+    }
+    mergeCustomHolidays(holidays, {});
+    prunePastHolidays(holidays);
+
+    const roster = DEFAULT_ROSTER.map(a => ({
+      ...a,
+      name: normalizeName(a.name),
+      excludeDays: Array.isArray(a.excludeDays) ? a.excludeDays.slice() : [],
+      excludeShifts: Array.isArray(a.excludeShifts) ? a.excludeShifts.slice() : [],
+      excludeWeeks: [],
+      excludeDates: Array.isArray(a.excludeDates) ? a.excludeDates.slice() : [],
+      wedLock: Boolean(a.wedLock)
+    }));
+
     return {
       month: 0,
-      year: 2027,
-      roster: JSON.parse(JSON.stringify(DEFAULT_ROSTER)).map(a => ({ ...a, excludeWeeks: a.excludeWeeks || [] })),
-      holidays: JSON.parse(JSON.stringify(DEFAULT_HOLIDAYS)),
+      year: MIN_YEAR,
+      roster,
+      holidays,
+      schedules: {},
+      deletedDefaultNames: {},
+      deletedHolidays: {},
       onlyChecked: false,
       currentGrid: {},
       pinnedSlots: {},
-      clearedSlots: {}
+      clearedSlots: {},
+      _needsSave: false
     };
   }
 
   let state = loadState();
-  if (prunePastHolidays(state.holidays)) {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        month: state.month,
-        year: state.year,
-        roster: state.roster,
-        holidays: state.holidays,
-        onlyChecked: state.onlyChecked
-      }));
-    } catch (e) {}
-  }
+  loadMonthIntoActiveRefs(state.year, state.month);
+
   let undoStack = [];
   let swapSource = null;
   let dragSource = null;
+  let storageWarned = false;
+  let isPrintOnlyMode = false;
 
   function saveState() {
+    if (isPrintOnlyMode) return;
+    commitActiveRefsToSchedules();
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         month: state.month,
         year: state.year,
         roster: state.roster,
         holidays: state.holidays,
+        schedules: state.schedules,
+        deletedDefaultNames: state.deletedDefaultNames,
+        deletedHolidays: state.deletedHolidays,
         onlyChecked: state.onlyChecked
       }));
-    } catch (e) {}
+    } catch (e) {
+      if (!storageWarned) {
+        storageWarned = true;
+        showToast('Could not save changes to browser storage (storage may be full or blocked).', 'error');
+      }
+    }
+  }
+
+  if (state._needsSave && !(window.location.hash || '').startsWith('#print=')) {
+    delete state._needsSave;
+    saveState();
   }
 
   function pushUndo() {
@@ -1425,6 +1797,7 @@
     state.clearedSlots = prev.cleared || {};
     cancelSwapMode();
     updateUndoButton();
+    saveState();
     renderAll();
     showToast('Undid last change.');
   }
@@ -1433,12 +1806,16 @@
     document.getElementById('undoBtn').disabled = undoStack.length === 0;
   }
 
-  function slotKey(iso, si) {
-    return `${iso}|${si}`;
-  }
-
   function isSherry(agent) {
     return agent.name.trim().toLowerCase() === 'sherry gallo';
+  }
+
+  function findAgentByName(name) {
+    return state.roster.find(a => a.name === name) || null;
+  }
+
+  function isActiveRosterAgent(name) {
+    return state.roster.some(a => a.name === name && a.active);
   }
 
   function compareByLastName(aName, bName) {
@@ -1450,30 +1827,18 @@
     return String(aName || '').localeCompare(String(bName || ''));
   }
 
-  function formatIso(d) {
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  }
-
-  function formatShortIso(iso) {
-    const parts = iso.split('-');
-    if (parts.length !== 3) return iso;
-    const m = parseInt(parts[1], 10) - 1;
-    const d = parseInt(parts[2], 10);
-    return `${SHORT_MONTHS[m] || ''} ${d}`;
-  }
-
   function getMonthGridWeeks(year, month) {
     const firstOfMonth = new Date(year, month, 1);
     const lastOfMonth = new Date(year, month + 1, 0);
 
-    let start = new Date(firstOfMonth);
+    const start = new Date(firstOfMonth);
     const dow = start.getDay();
     if (dow === 0) start.setDate(2);
     else if (dow === 6) start.setDate(3);
     else start.setDate(1 - (dow - 1));
 
     const weeks = [];
-    let cursor = new Date(start);
+    const cursor = new Date(start);
     while (true) {
       const week = [];
       let hasAnyInMonth = false;
@@ -1497,8 +1862,79 @@
     return weeks;
   }
 
+  function getWeekIndexForIso(year, month, iso) {
+    const weeks = getMonthGridWeeks(year, month);
+    for (let wi = 0; wi < weeks.length; wi++) {
+      if (weeks[wi].some(d => d.inMonth && d.iso === iso)) return wi;
+    }
+    return null;
+  }
+
   function getHoliday(iso) {
     return Object.prototype.hasOwnProperty.call(state.holidays, iso) ? state.holidays[iso] : null;
+  }
+
+  function ensureHolidaysForYear(year) {
+    if (mergeRuleHolidaysForYear(year, state.holidays, state.deletedHolidays)) {
+      saveState();
+    }
+  }
+
+  // Clean up any saved month grid when a holiday is added, toggled, or removed
+  function reconcileHolidayChange(iso, newType) {
+    const parsed = parseMonthKey(monthKeyFromIso(iso));
+    if (!parsed) return;
+    const mk = monthKey(parsed.year, parsed.month);
+    const isActiveMonth = (parsed.year === state.year && parsed.month === state.month);
+
+    const bucket = isActiveMonth
+      ? { grid: state.currentGrid, pinned: state.pinnedSlots, cleared: state.clearedSlots }
+      : ensureMonthBucket(mk);
+
+    if (!bucket.grid[iso] && !Object.keys(bucket.grid).length) return;
+
+    if (newType === 'full') {
+      bucket.grid[iso] = ['', 'Office Closed', ''];
+      for (let si = 0; si < 3; si++) {
+        delete bucket.pinned[slotKey(iso, si)];
+        delete bucket.cleared[slotKey(iso, si)];
+      }
+    } else if (newType === 'half') {
+      const prev = Array.isArray(bucket.grid[iso]) ? bucket.grid[iso].slice() : ['', '', ''];
+      // Clear "Office Closed" if toggled from full -> half
+      if (prev[1] === 'Office Closed') {
+        prev[1] = '';
+        delete bucket.pinned[slotKey(iso, 1)];
+      }
+      prev[2] = 'No Shift';
+      delete bucket.pinned[slotKey(iso, 2)];
+      delete bucket.cleared[slotKey(iso, 2)];
+      bucket.grid[iso] = prev;
+    } else {
+      // Holiday removed: wipe Office Closed / unpinned No Shift so day reopens cleanly
+      const prev = Array.isArray(bucket.grid[iso]) ? bucket.grid[iso].slice() : ['', '', ''];
+      const hasOtherFilled = Object.entries(bucket.grid).some(([d, slots]) => {
+        if (d === iso || !Array.isArray(slots)) return false;
+        return slots.some(v => isAgentNameValue(v));
+      });
+      for (let si = 0; si < 3; si++) {
+        if (!bucket.pinned[slotKey(iso, si)] && (prev[si] === 'Office Closed' || prev[si] === 'No Shift')) {
+          prev[si] = '';
+        }
+        if (hasOtherFilled && !prev[si]) {
+          bucket.cleared[slotKey(iso, si)] = true;
+        }
+      }
+      if (prev.some(Boolean)) {
+        bucket.grid[iso] = prev;
+      } else {
+        delete bucket.grid[iso];
+      }
+    }
+
+    if (!isActiveMonth) {
+      state.schedules[mk] = bucket;
+    }
   }
 
   function computeShiftCounts() {
@@ -1509,18 +1945,38 @@
     weeks.forEach(week => {
       week.forEach(day => {
         if (!day.inMonth) return;
-        const slots = state.currentGrid[day.iso] || ['', '', ''];
-        slots.forEach(name => {
+        const hol = getHoliday(day.iso);
+        const slots = Array.isArray(state.currentGrid[day.iso]) ? state.currentGrid[day.iso] : ['', '', ''];
+        for (let si = 0; si < 3; si++) {
+          if (hol && hol.type === 'full' && !state.pinnedSlots[slotKey(day.iso, si)]) continue;
+          const name = slots[si];
           if (name && Object.prototype.hasOwnProperty.call(counts, name)) {
             counts[name]++;
           }
-        });
+        }
       });
     });
     return counts;
   }
 
-  // ================= 250-TRIAL EQUITABLE GENERATOR (SMART BACKFILL + FULL ROLL) =================
+  function countAgentShiftsInGrid(agentName, grid, year, month) {
+    const weeks = getMonthGridWeeks(year, month);
+    let count = 0;
+    weeks.forEach(week => {
+      week.forEach(day => {
+        if (!day.inMonth) return;
+        const hol = getHoliday(day.iso);
+        const slots = Array.isArray(grid[day.iso]) ? grid[day.iso] : ['', '', ''];
+        for (let si = 0; si < 3; si++) {
+          if (hol && hol.type === 'full' && !state.pinnedSlots[slotKey(day.iso, si)]) continue;
+          if (slots[si] === agentName) count++;
+        }
+      });
+    });
+    return count;
+  }
+
+  // ================= 250-TRIAL EQUITABLE GENERATOR (MRV HARDEST-SLOTS-FIRST + SMART BACKFILL) =================
   function generateSchedule() {
     const activeAgents = state.roster.filter(a => a.active);
     if (activeAgents.length === 0) {
@@ -1531,6 +1987,7 @@
     pushUndo();
     cancelSwapMode();
 
+    const activeNameSet = new Set(activeAgents.map(a => a.name));
     const wedLockAgent = activeAgents.find(a => isSherry(a) && a.wedLock) || null;
     const poolAgents = activeAgents.filter(a => !(isSherry(a) && a.wedLock));
     const weeks = getMonthGridWeeks(state.year, state.month);
@@ -1556,23 +2013,22 @@
     const isBackfillMode = clearedKeys.length > 0 && hasOtherFilledShifts;
 
     const freshGrid = {};
-
     const base = {
       total: {},
       weekCounts: weeks.map(() => ({})),
       workedDay: weeks.map(() => Array.from({ length: 5 }, () => new Set())),
       dayCounts: {},
       shiftCounts: {},
-      lastWeekOnDay: {},
-      lastAbsDay: {}
+      weekDayWorked: {},
+      absDaysWorked: {}
     };
 
     activeAgents.forEach(a => {
       base.total[a.name] = 0;
       base.dayCounts[a.name] = [0, 0, 0, 0, 0];
       base.shiftCounts[a.name] = [0, 0, 0];
-      base.lastWeekOnDay[a.name] = [-9, -9, -9, -9, -9];
-      base.lastAbsDay[a.name] = -99;
+      base.weekDayWorked[a.name] = Array.from({ length: 5 }, () => new Set());
+      base.absDaysWorked[a.name] = new Set();
       weeks.forEach((_, wi) => { base.weekCounts[wi][a.name] = 0; });
     });
 
@@ -1583,12 +2039,13 @@
       base.workedDay[wi][di].add(name);
       base.dayCounts[name][di]++;
       base.shiftCounts[name][si]++;
-      base.lastWeekOnDay[name][di] = wi;
-      base.lastAbsDay[name] = wi * 7 + di;
+      base.weekDayWorked[name][di].add(wi);
+      base.absDaysWorked[name].add(wi * 7 + di);
     };
 
     const openSlots = [];
     let preservedCount = 0;
+    let droppedInactivePins = 0;
 
     weeks.forEach((week, wi) => {
       week.forEach((day, di) => {
@@ -1599,10 +2056,16 @@
           freshGrid[day.iso] = ['', 'Office Closed', ''];
           for (let si = 0; si < 3; si++) {
             if (state.pinnedSlots[slotKey(day.iso, si)]) {
-              freshGrid[day.iso][si] = prevSlots[si] || '';
-              if (freshGrid[day.iso][si]) {
-                preservedCount++;
-                recordBase(freshGrid[day.iso][si], wi, di, si);
+              const pVal = prevSlots[si] || '';
+              if (isAgentNameValue(pVal) && !activeNameSet.has(pVal)) {
+                delete state.pinnedSlots[slotKey(day.iso, si)];
+                droppedInactivePins++;
+              } else {
+                freshGrid[day.iso][si] = pVal;
+                if (pVal) {
+                  preservedCount++;
+                  recordBase(pVal, wi, di, si);
+                }
               }
             }
           }
@@ -1613,7 +2076,6 @@
         const prevSlots = Array.isArray(state.currentGrid[day.iso]) ? state.currentGrid[day.iso] : ['', '', ''];
 
         if (isBackfillMode) {
-          // Keep every existing filled slot untouched and ONLY queue the cleared blank slots
           for (let si = 0; si < 3; si++) {
             const key = slotKey(day.iso, si);
             if (state.clearedSlots[key]) {
@@ -1628,19 +2090,32 @@
           return;
         }
 
-        // Standard full-month generation (preserving manually pinned edits)
+        // Standard full-month generation (preserving valid manually pinned edits)
         if (hol && hol.type === 'half' && !state.pinnedSlots[slotKey(day.iso, 2)]) {
           freshGrid[day.iso][2] = 'No Shift';
         }
 
         for (let si = 0; si < 3; si++) {
-          if (state.pinnedSlots[slotKey(day.iso, si)]) {
-            freshGrid[day.iso][si] = prevSlots[si] || '';
-            if (freshGrid[day.iso][si]) preservedCount++;
+          const key = slotKey(day.iso, si);
+          if (state.pinnedSlots[key]) {
+            const pVal = prevSlots[si] || '';
+            if (isAgentNameValue(pVal) && !activeNameSet.has(pVal)) {
+              // Unpin removed/unchecked agents so they don't survive Generate forever
+              delete state.pinnedSlots[key];
+              droppedInactivePins++;
+            } else {
+              freshGrid[day.iso][si] = pVal;
+              if (pVal) preservedCount++;
+            }
           }
         }
 
-        if (di === 2 && wedLockAgent && !wedLockAgent.excludeDates.includes(day.iso) && !(wedLockAgent.excludeWeeks || []).includes(wi + 1)) {
+        if (
+          di === 2 &&
+          wedLockAgent &&
+          !wedLockAgent.excludeDates.includes(day.iso) &&
+          !isWeekExcluded(wedLockAgent, state.year, state.month, wi + 1)
+        ) {
           if (!freshGrid[day.iso][1] && !state.pinnedSlots[slotKey(day.iso, 1)]) {
             freshGrid[day.iso][1] = wedLockAgent.name;
           }
@@ -1661,12 +2136,24 @@
       });
     });
 
+    // Precompute static eligibility per slot (respecting day, shift, month-scoped week, and specific date exclusions)
+    const staticEligible = openSlots.map(slot =>
+      poolAgents.filter(a =>
+        !a.excludeDays.includes(slot.dayName) &&
+        !a.excludeShifts.includes('all') &&
+        !a.excludeShifts.includes(slot.si) &&
+        !isWeekExcluded(a, state.year, state.month, slot.wi + 1) &&
+        !a.excludeDates.includes(slot.iso)
+      )
+    );
+
+    let unfilledCount = 0;
     if (openSlots.length > 0 && poolAgents.length > 0) {
       let bestTrial = null;
       let bestPenalty = Infinity;
 
       for (let t = 0; t < OPTIMIZER_TRIALS; t++) {
-        const trial = runFairnessTrial(openSlots, poolAgents, base);
+        const trial = runFairnessTrial(openSlots, staticEligible, poolAgents, base);
         if (trial.penalty < bestPenalty) {
           bestPenalty = trial.penalty;
           bestTrial = trial;
@@ -1677,54 +2164,102 @@
       if (bestTrial) {
         bestTrial.assignments.forEach(({ iso, si, name }) => {
           freshGrid[iso][si] = name;
+          if (String(name).includes('UNFILLED')) unfilledCount++;
         });
       }
+    } else if (openSlots.length > 0) {
+      openSlots.forEach(({ iso, si }) => {
+        freshGrid[iso][si] = '⚠️ UNFILLED';
+        unfilledCount++;
+      });
     }
 
     state.currentGrid = freshGrid;
     state.clearedSlots = {};
+    saveState();
     renderAll();
 
-    if (isBackfillMode) {
-      showToast(`Filled ${openSlots.length} cleared shift${openSlots.length === 1 ? '' : 's'} without changing the rest of the calendar.`);
+    if (unfilledCount > 0) {
+      const msg = isBackfillMode
+        ? `⚠️ Filled ${openSlots.length - unfilledCount} of ${openSlots.length} cleared shift(s); ${unfilledCount} UNFILLED — check exclusions.`
+        : `⚠️ Schedule generated with ${unfilledCount} UNFILLED slot${unfilledCount === 1 ? '' : 's'} — check exclusions or add active agents.`;
+      showToast(msg, 'warn');
+    } else if (isBackfillMode) {
+      showToast(`Filled ${openSlots.length} cleared shift${openSlots.length === 1 ? '' : 's'} without changing the rest of the calendar.`, 'success');
     } else {
-      const note = preservedCount > 0 ? ` (kept ${preservedCount} manual edit${preservedCount === 1 ? '' : 's'})` : '';
-      showToast(`Generated balanced schedule for ${MONTHS[state.month]} ${state.year}${note}.`);
+      const notes = [];
+      if (preservedCount > 0) notes.push(`kept ${preservedCount} manual edit${preservedCount === 1 ? '' : 's'}`);
+      if (droppedInactivePins > 0) notes.push(`replaced ${droppedInactivePins} unchecked/removed pin${droppedInactivePins === 1 ? '' : 's'}`);
+      const suffix = notes.length ? ` (${notes.join(', ')})` : '';
+      showToast(`Generated balanced schedule for ${MONTHS[state.month]} ${state.year}${suffix}.`, 'success');
     }
   }
 
-  function runFairnessTrial(openSlots, poolAgents, base) {
+  // Dynamic MRV (hardest-slots-first) with order-independent fairness scoring
+  function runFairnessTrial(openSlots, staticEligible, poolAgents, base) {
     const total = { ...base.total };
     const weekCounts = base.weekCounts.map(w => ({ ...w }));
     const workedDay = base.workedDay.map(w => w.map(s => new Set(s)));
     const dayCounts = {};
     const shiftCounts = {};
-    const lastWeekOnDay = {};
+    const weekDayWorked = {};
+    const absDaysWorked = {};
+
     Object.keys(base.dayCounts).forEach(k => {
       dayCounts[k] = base.dayCounts[k].slice();
       shiftCounts[k] = base.shiftCounts[k].slice();
-      lastWeekOnDay[k] = base.lastWeekOnDay[k].slice();
+      weekDayWorked[k] = base.weekDayWorked[k].map(s => new Set(s));
+      absDaysWorked[k] = new Set(base.absDaysWorked[k]);
     });
-    const lastAbsDay = { ...base.lastAbsDay };
+
+    const n = openSlots.length;
+    const remaining = new Array(n);
+    for (let i = 0; i < n; i++) remaining[i] = i;
 
     let penalty = 0;
     const assignments = [];
 
-    for (let i = 0; i < openSlots.length; i++) {
-      const { wi, di, si, iso, dayName } = openSlots[i];
+    for (let step = 0; step < n; step++) {
+      // Find remaining slot with fewest currently eligible agents (random tie-breaking across trials)
+      let minAvail = Infinity;
+      let chosenPos = 0;
+      let tieCount = 0;
+      let bestEligible = null;
+
+      for (let r = 0; r < remaining.length; r++) {
+        const sIdx = remaining[r];
+        const slot = openSlots[sIdx];
+        const assignedToday = workedDay[slot.wi][slot.di];
+        const statElig = staticEligible[sIdx];
+
+        let availCount = 0;
+        for (let k = 0; k < statElig.length; k++) {
+          if (!assignedToday.has(statElig[k].name)) availCount++;
+        }
+
+        if (availCount < minAvail) {
+          minAvail = availCount;
+          chosenPos = r;
+          tieCount = 1;
+        } else if (availCount === minAvail) {
+          tieCount++;
+          if (Math.floor(Math.random() * tieCount) === 0) {
+            chosenPos = r;
+          }
+        }
+      }
+
+      const sIdx = remaining[chosenPos];
+      // Fast swap-pop removal
+      remaining[chosenPos] = remaining[remaining.length - 1];
+      remaining.pop();
+
+      const { wi, di, si, iso } = openSlots[sIdx];
       const absDay = wi * 7 + di;
       const assignedToday = workedDay[wi][di];
+      bestEligible = staticEligible[sIdx].filter(a => !assignedToday.has(a.name));
 
-      const eligible = poolAgents.filter(a =>
-        !assignedToday.has(a.name) &&
-        !a.excludeDays.includes(dayName) &&
-        !a.excludeShifts.includes('all') &&
-        !a.excludeShifts.includes(si) &&
-        !(a.excludeWeeks || []).includes(wi + 1) &&
-        !a.excludeDates.includes(iso)
-      );
-
-      if (eligible.length === 0) {
+      if (bestEligible.length === 0) {
         penalty += 100000;
         assignments.push({ iso, si, name: '⚠️ UNFILLED' });
         continue;
@@ -1733,16 +2268,18 @@
       let bestScore = Infinity;
       let top = [];
 
-      for (let j = 0; j < eligible.length; j++) {
-        const a = eligible[j];
+      for (let j = 0; j < bestEligible.length; j++) {
+        const a = bestEligible[j];
         const nm = a.name;
+        const adjWeekPenalty = (weekDayWorked[nm][di].has(wi - 1) || weekDayWorked[nm][di].has(wi + 1)) ? 120 : 0;
+        const adjDayPenalty = (absDaysWorked[nm].has(absDay - 1) || absDaysWorked[nm].has(absDay + 1)) ? 50 : 0;
         const score =
           (total[nm] * 1000) +
           (weekCounts[wi][nm] * 300) +
           (dayCounts[nm][di] * 180) +
-          ((lastWeekOnDay[nm][di] === wi - 1) ? 120 : 0) +
+          adjWeekPenalty +
           (shiftCounts[nm][si] * 60) +
-          ((absDay - lastAbsDay[nm] === 1) ? 50 : 0);
+          adjDayPenalty;
 
         if (score < bestScore) {
           bestScore = score;
@@ -1755,19 +2292,21 @@
       const chosen = top[Math.floor(Math.random() * top.length)];
       const nm = chosen.name;
 
+      const adjWeekHit = (weekDayWorked[nm][di].has(wi - 1) || weekDayWorked[nm][di].has(wi + 1)) ? 120 : 0;
+      const adjDayHit = (absDaysWorked[nm].has(absDay - 1) || absDaysWorked[nm].has(absDay + 1)) ? 50 : 0;
       penalty += weekCounts[wi][nm] * 300;
       penalty += dayCounts[nm][di] * 180;
-      penalty += (lastWeekOnDay[nm][di] === wi - 1) ? 120 : 0;
+      penalty += adjWeekHit;
       penalty += shiftCounts[nm][si] * 60;
-      penalty += (absDay - lastAbsDay[nm] === 1) ? 50 : 0;
+      penalty += adjDayHit;
 
       total[nm]++;
       weekCounts[wi][nm]++;
       assignedToday.add(nm);
       dayCounts[nm][di]++;
       shiftCounts[nm][si]++;
-      lastWeekOnDay[nm][di] = wi;
-      lastAbsDay[nm] = absDay;
+      weekDayWorked[nm][di].add(wi);
+      absDaysWorked[nm].add(absDay);
 
       assignments.push({ iso, si, name: nm });
     }
@@ -1783,7 +2322,75 @@
     return { assignments, penalty };
   }
 
-  // ================= SWAP & DRAG-DROP =================
+  // ================= CONFLICT CHECKS, SWAP & DRAG-DROP =================
+  function getAgentConflictsForSlot(agent, day, shiftIdx, weekIdx, ignoreSlot) {
+    const tags = [];
+    const daySlots = Array.isArray(state.currentGrid[day.iso]) ? state.currentGrid[day.iso] : ['', '', ''];
+    const workingOtherSlotToday = daySlots.some((nm, idx) => {
+      if (idx === shiftIdx) return false;
+      if (ignoreSlot && ignoreSlot.iso === day.iso && ignoreSlot.si === idx) return false;
+      return nm === agent.name;
+    });
+    if (!agent.active) tags.push({ text: 'Inactive', level: 'err' });
+    if (workingOtherSlotToday) tags.push({ text: 'Working today', level: 'warn' });
+    if (agent.excludeDays.includes(day.dayName)) tags.push({ text: `No ${DAY_SHORT[day.dayIdx]}`, level: 'err' });
+    if (agent.excludeShifts.includes('all') || agent.excludeShifts.includes(shiftIdx)) {
+      tags.push({ text: `No ${SHIFT_SHORT[shiftIdx]}`, level: 'err' });
+    }
+    if (typeof weekIdx === 'number' && isWeekExcluded(agent, day.date.getFullYear(), day.date.getMonth(), weekIdx + 1)) {
+      tags.push({ text: `No Wk ${weekIdx + 1}`, level: 'err' });
+    }
+    if (agent.excludeDates.includes(day.iso)) tags.push({ text: 'Excluded date', level: 'err' });
+    return tags;
+  }
+
+  function makeDayMeta(iso) {
+    const parts = iso.split('-');
+    const dt = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+    const dayIdx = (dt.getDay() + 6) % 7; // Mon=0..Fri=4
+    return {
+      date: dt,
+      iso,
+      inMonth: dt.getMonth() === state.month && dt.getFullYear() === state.year,
+      dayIdx,
+      dayName: DAY_NAMES[dayIdx] || ''
+    };
+  }
+
+  function getSwapConflicts(srcIso, srcSi, dstIso, dstSi) {
+    const srcSlots = Array.isArray(state.currentGrid[srcIso]) ? state.currentGrid[srcIso] : ['', '', ''];
+    const dstSlots = Array.isArray(state.currentGrid[dstIso]) ? state.currentGrid[dstIso] : ['', '', ''];
+    const srcVal = srcSlots[srcSi] || '';
+    const dstVal = dstSlots[dstSi] || '';
+    const messages = [];
+
+    const checkMove = (val, fromIso, fromSi, toIso, toSi) => {
+      if (!isAgentNameValue(val)) return;
+      const agent = findAgentByName(val);
+      const toDay = makeDayMeta(toIso);
+      const toWi = getWeekIndexForIso(toDay.date.getFullYear(), toDay.date.getMonth(), toIso);
+      const slotDesc = `${SHORT_MONTHS[toDay.date.getMonth()]} ${toDay.date.getDate()} (${SHIFT_SHORT[toSi]})`;
+
+      if (!agent) {
+        messages.push(`• ${val} → ${slotDesc}: Removed from roster`);
+        return;
+      }
+
+      // Compute conflicts post-swap
+      const rawTags = getAgentConflictsForSlot(agent, toDay, toSi, toWi, { iso: fromIso, si: fromSi });
+      // Also account for same-day swap where the OTHER person's vacated value is replaced by val (already ignored)
+      if (rawTags.length > 0) {
+        messages.push(`• ${val} → ${slotDesc}: ${rawTags.map(t => t.text).join(', ')}`);
+      }
+    };
+
+    if (srcVal !== dstVal) {
+      checkMove(srcVal, srcIso, srcSi, dstIso, dstSi);
+      checkMove(dstVal, dstIso, dstSi, srcIso, srcSi);
+    }
+    return messages;
+  }
+
   function startSwapMode(iso, si, label) {
     swapSource = { iso, si, label };
     document.getElementById('swapBannerText').textContent = `Swapping ${label} — click any other shift slot on the calendar to swap.`;
@@ -1796,12 +2403,7 @@
     document.getElementById('swapBanner').classList.remove('open');
   }
 
-  function executeSwap(srcIso, srcSi, dstIso, dstSi) {
-    if (srcIso === dstIso && srcSi === dstSi) {
-      cancelSwapMode();
-      renderCalendar();
-      return;
-    }
+  function applySwap(srcIso, srcSi, dstIso, dstSi) {
     pushUndo();
     if (!Array.isArray(state.currentGrid[srcIso]) || state.currentGrid[srcIso].length !== 3) {
       state.currentGrid[srcIso] = ['', '', ''];
@@ -1813,14 +2415,59 @@
     state.currentGrid[srcIso][srcSi] = state.currentGrid[dstIso][dstSi] || '';
     state.currentGrid[dstIso][dstSi] = tmp;
 
-    state.pinnedSlots[slotKey(srcIso, srcSi)] = true;
-    state.pinnedSlots[slotKey(dstIso, dstSi)] = true;
-    delete state.clearedSlots[slotKey(srcIso, srcSi)];
-    delete state.clearedSlots[slotKey(dstIso, dstSi)];
+    // Only pin non-empty slots! If a slot became blank from dragging someone out, unpin it and mark for backfill.
+    [[srcIso, srcSi], [dstIso, dstSi]].forEach(([iso, si]) => {
+      const k = slotKey(iso, si);
+      const val = state.currentGrid[iso][si];
+      const hol = getHoliday(iso);
+      const isFullHol = hol && hol.type === 'full';
+      const isHalfSlot2 = hol && hol.type === 'half' && si === 2;
+      if (val) {
+        state.pinnedSlots[k] = true;
+        delete state.clearedSlots[k];
+      } else {
+        delete state.pinnedSlots[k];
+        if (!isFullHol && !isHalfSlot2) {
+          state.clearedSlots[k] = true;
+        } else {
+          delete state.clearedSlots[k];
+        }
+      }
+    });
 
     cancelSwapMode();
+    saveState();
     renderAll();
     showToast('Swapped shifts.');
+  }
+
+  function executeSwap(srcIso, srcSi, dstIso, dstSi) {
+    if (srcIso === dstIso && srcSi === dstSi) {
+      cancelSwapMode();
+      renderCalendar();
+      return;
+    }
+    const srcVal = (state.currentGrid[srcIso] && state.currentGrid[srcIso][srcSi]) || '';
+    const dstVal = (state.currentGrid[dstIso] && state.currentGrid[dstIso][dstSi]) || '';
+    if (srcVal === 'Office Closed' || dstVal === 'Office Closed') {
+      cancelSwapMode();
+      renderCalendar();
+      showToast('Cannot swap directly with an "Office Closed" label. Click the cell to assign someone instead.', 'warn');
+      return;
+    }
+
+    const conflicts = getSwapConflicts(srcIso, srcSi, dstIso, dstSi);
+    if (conflicts.length > 0) {
+      cancelSwapMode();
+      renderCalendar();
+      showConfirm(
+        'Trade Conflict Warning',
+        `This swap creates exclusion or double-booking warning(s):\n\n${conflicts.join('\n')}\n\nProceed with this swap anyway?`,
+        () => applySwap(srcIso, srcSi, dstIso, dstSi)
+      );
+      return;
+    }
+    applySwap(srcIso, srcSi, dstIso, dstSi);
   }
 
   // ================= RENDERING =================
@@ -1878,8 +2525,8 @@
 
         let slots = ['', '', ''];
         if (day.inMonth) {
+          const existing = Array.isArray(state.currentGrid[day.iso]) ? state.currentGrid[day.iso] : ['', '', ''];
           if (hol && hol.type === 'full') {
-            const existing = Array.isArray(state.currentGrid[day.iso]) ? state.currentGrid[day.iso] : ['', '', ''];
             slots = ['', 'Office Closed', ''];
             for (let k = 0; k < 3; k++) {
               if (state.pinnedSlots[slotKey(day.iso, k)]) {
@@ -1887,7 +2534,6 @@
               }
             }
           } else {
-            const existing = Array.isArray(state.currentGrid[day.iso]) ? state.currentGrid[day.iso] : ['', '', ''];
             slots = existing.slice();
             if (hol && hol.type === 'half' && !slots[2] && !state.pinnedSlots[slotKey(day.iso, 2)]) {
               slots[2] = 'No Shift';
@@ -1900,6 +2546,8 @@
           slotDiv.className = 'shift-slot';
           const val = day.inMonth ? (slots[si] || '') : '';
           slotDiv.textContent = val;
+
+          const isInactiveFlagged = day.inMonth && isAgentNameValue(val) && !isPrintOnlyMode && !isActiveRosterAgent(val);
 
           if (val === 'Office Closed') slotDiv.classList.add('val-closed');
           else if (val === 'No Shift') slotDiv.classList.add('val-noshift');
@@ -1914,41 +2562,48 @@
             slotDiv.title = 'Manually set (preserved on Generate)';
           }
 
+          if (isInactiveFlagged) {
+            slotDiv.classList.add('is-inactive-agent');
+            slotDiv.title = 'Agent is unchecked or removed — click to replace or hit Generate Schedule';
+          }
+
           if (swapSource && swapSource.iso === day.iso && swapSource.si === si) {
             slotDiv.classList.add('swap-source');
           }
 
-          if (day.inMonth && !(hol && hol.type === 'full')) {
-            slotDiv.draggable = true;
-
-            slotDiv.addEventListener('dragstart', e => {
-              dragSource = { iso: day.iso, si };
-              e.dataTransfer.effectAllowed = 'move';
-              e.dataTransfer.setData('text/plain', `${day.iso}|${si}`);
-            });
-
-            slotDiv.addEventListener('dragover', e => {
-              if (!dragSource) return;
-              e.preventDefault();
-              slotDiv.classList.add('drag-over');
-            });
-
-            slotDiv.addEventListener('dragleave', () => {
-              slotDiv.classList.remove('drag-over');
-            });
-
-            slotDiv.addEventListener('drop', e => {
-              e.preventDefault();
-              slotDiv.classList.remove('drag-over');
-              if (dragSource) {
-                executeSwap(dragSource.iso, dragSource.si, day.iso, si);
+          if (day.inMonth) {
+            const canDrag = val && val !== 'Office Closed';
+            const canDropOn = !(hol && hol.type === 'full' && val === 'Office Closed');
+            if (canDrag) {
+              slotDiv.draggable = true;
+              slotDiv.addEventListener('dragstart', e => {
+                dragSource = { iso: day.iso, si };
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', `${day.iso}|${si}`);
+              });
+              slotDiv.addEventListener('dragend', () => {
                 dragSource = null;
-              }
-            });
+              });
+            }
 
-            slotDiv.addEventListener('dragend', () => {
-              dragSource = null;
-            });
+            if (canDropOn) {
+              slotDiv.addEventListener('dragover', e => {
+                if (!dragSource) return;
+                e.preventDefault();
+                slotDiv.classList.add('drag-over');
+              });
+              slotDiv.addEventListener('dragleave', () => {
+                slotDiv.classList.remove('drag-over');
+              });
+              slotDiv.addEventListener('drop', e => {
+                e.preventDefault();
+                slotDiv.classList.remove('drag-over');
+                if (dragSource) {
+                  executeSwap(dragSource.iso, dragSource.si, day.iso, si);
+                  dragSource = null;
+                }
+              });
+            }
 
             slotDiv.addEventListener('click', () => {
               if (swapSource) {
@@ -1957,8 +2612,6 @@
                 openCellPicker(day, si, val, wi);
               }
             });
-          } else if (day.inMonth) {
-            slotDiv.addEventListener('click', () => openCellPicker(day, si, val, wi));
           }
 
           shiftsDiv.appendChild(slotDiv);
@@ -1971,16 +2624,20 @@
 
       tbody.appendChild(tr);
     });
-
   }
 
   let activeExclAgent = null;
+
+  function getCurrentMonthWeekExclusions(agent) {
+    const prefix = monthKey(state.year, state.month) + ':';
+    return (agent.excludeWeeks || []).filter(k => typeof k === 'string' && k.startsWith(prefix));
+  }
 
   function getExclusionCount(agent) {
     return (
       (agent.excludeDays ? agent.excludeDays.length : 0) +
       (agent.excludeShifts ? agent.excludeShifts.length : 0) +
-      (agent.excludeWeeks ? agent.excludeWeeks.length : 0) +
+      getCurrentMonthWeekExclusions(agent).length +
       (agent.excludeDates ? agent.excludeDates.length : 0)
     );
   }
@@ -2021,6 +2678,12 @@
       cb.style.accentColor = '#1e293b';
       cb.addEventListener('change', () => {
         agent.active = cb.checked;
+        if (!agent.active) {
+          const curShifts = countAgentShiftsInGrid(agent.name, state.currentGrid, state.year, state.month);
+          if (curShifts > 0) {
+            showToast(`Unchecked ${agent.name} — ${curShifts} shift${curShifts === 1 ? '' : 's'} flagged on ${MONTHS[state.month]} ${state.year} (will replace on full Generate).`, 'warn');
+          }
+        }
         saveState();
         renderAll();
       });
@@ -2070,8 +2733,36 @@
       delBtn.textContent = '×';
       delBtn.title = 'Remove agent from roster';
       delBtn.addEventListener('click', () => {
-        showConfirm('Remove Agent?', `Remove "${agent.name}" from the roster?`, () => {
+        const curShifts = countAgentShiftsInGrid(agent.name, state.currentGrid, state.year, state.month);
+        const shiftNote = curShifts > 0
+          ? `\n\nThey currently have ${curShifts} shift${curShifts === 1 ? '' : 's'} on ${MONTHS[state.month]} ${state.year} — those slots will be cleared.`
+          : '';
+        showConfirm('Remove Agent?', `Remove "${agent.name}" from the roster?${shiftNote}`, () => {
+          pushUndo();
+          state.deletedDefaultNames[normalizeName(agent.name).toLowerCase()] = true;
           state.roster = state.roster.filter(x => x.id !== agent.id);
+          // Clear removed agent across active & saved month schedules
+          commitActiveRefsToSchedules();
+          Object.entries(state.schedules).forEach(([mk, bucket]) => {
+            if (!bucket || !bucket.grid) return;
+            const hasOthers = Object.values(bucket.grid).some(slots =>
+              Array.isArray(slots) && slots.some(v => v !== agent.name && isAgentNameValue(v))
+            );
+            Object.entries(bucket.grid).forEach(([iso, slots]) => {
+              if (!Array.isArray(slots)) return;
+              const hol = getHoliday(iso);
+              for (let si = 0; si < 3; si++) {
+                if (slots[si] === agent.name) {
+                  slots[si] = '';
+                  delete bucket.pinned[slotKey(iso, si)];
+                  if (hasOthers && !(hol && hol.type === 'full') && !(hol && hol.type === 'half' && si === 2)) {
+                    bucket.cleared[slotKey(iso, si)] = true;
+                  }
+                }
+              }
+            });
+          });
+          loadMonthIntoActiveRefs(state.year, state.month);
           saveState();
           renderAll();
           showToast(`Removed ${agent.name}.`);
@@ -2153,7 +2844,8 @@
     secShifts.appendChild(shiftWrap);
     body.appendChild(secShifts);
 
-    // 3. Exclude Weeks
+    // 3. Exclude Weeks (scoped to currently viewed month ONLY!)
+    const curPrefix = monthKey(state.year, state.month) + ':';
     const secWeeks = document.createElement('div');
     secWeeks.className = 'excl-section';
     secWeeks.innerHTML = `<div class="excl-label">Exclude Weeks (${MONTHS[state.month]} ${state.year})</div>`;
@@ -2161,18 +2853,19 @@
     weekWrap.className = 'chip-group';
     monthWeeks.forEach((wkDays, wIdx) => {
       const wkNum = wIdx + 1;
+      const scopedKey = weekExclKey(state.year, state.month, wkNum);
       const inMonthDays = wkDays.filter(d => d.inMonth);
       const firstD = inMonthDays[0] || wkDays[0];
       const lastD = inMonthDays[inMonthDays.length - 1] || wkDays[wkDays.length - 1];
       const rangeTip = `${SHORT_MONTHS[firstD.date.getMonth()]} ${firstD.date.getDate()} – ${SHORT_MONTHS[lastD.date.getMonth()]} ${lastD.date.getDate()}`;
       const chip = document.createElement('span');
-      chip.className = 'chip' + (agent.excludeWeeks.includes(wkNum) ? ' on' : '');
+      chip.className = 'chip' + (agent.excludeWeeks.includes(scopedKey) ? ' on' : '');
       chip.textContent = `Wk ${wkNum} (${rangeTip})`;
       chip.addEventListener('click', () => {
-        const pos = agent.excludeWeeks.indexOf(wkNum);
+        const pos = agent.excludeWeeks.indexOf(scopedKey);
         if (pos === -1) {
-          agent.excludeWeeks.push(wkNum);
-          agent.excludeWeeks.sort((a, b) => a - b);
+          agent.excludeWeeks.push(scopedKey);
+          agent.excludeWeeks.sort();
         } else {
           agent.excludeWeeks.splice(pos, 1);
         }
@@ -2183,6 +2876,19 @@
       weekWrap.appendChild(chip);
     });
     secWeeks.appendChild(weekWrap);
+
+    const otherMonthWeeks = agent.excludeWeeks.filter(k => typeof k === 'string' && !k.startsWith(curPrefix));
+    if (otherMonthWeeks.length > 0) {
+      const formattedOthers = otherMonthWeeks.map(k => {
+        const [mk, w] = k.split(':');
+        const pm = parseMonthKey(mk);
+        return pm ? `${SHORT_MONTHS[pm.month]} ${pm.year} Wk ${w}` : k;
+      });
+      const note = document.createElement('div');
+      note.className = 'excl-other-note';
+      note.textContent = `Other months: ${formattedOthers.join(', ')}`;
+      secWeeks.appendChild(note);
+    }
     body.appendChild(secWeeks);
 
     // 4. Exclude Dates
@@ -2253,11 +2959,14 @@
       `;
       tr.querySelector('.chip').addEventListener('click', () => {
         hol.type = hol.type === 'half' ? 'full' : 'half';
+        reconcileHolidayChange(iso, hol.type);
         saveState();
         renderAll();
       });
       tr.querySelector('button').addEventListener('click', () => {
         delete state.holidays[iso];
+        state.deletedHolidays[iso] = true;
+        reconcileHolidayChange(iso, null);
         saveState();
         renderAll();
         showToast(`Removed holiday ${hol.name}.`);
@@ -2376,22 +3085,6 @@
   });
 
   // ================= CELL PICKER WITH CONFLICT TAGS & SWAP =================
-  function getAgentConflictsForSlot(agent, day, shiftIdx, weekIdx) {
-    const tags = [];
-    const daySlots = Array.isArray(state.currentGrid[day.iso]) ? state.currentGrid[day.iso] : ['', '', ''];
-    const workingOtherSlotToday = daySlots.some((nm, idx) => idx !== shiftIdx && nm === agent.name);
-    if (workingOtherSlotToday) tags.push({ text: 'Working today', level: 'warn' });
-    if (agent.excludeDays.includes(day.dayName)) tags.push({ text: `No ${DAY_SHORT[day.dayIdx]}`, level: 'err' });
-    if (agent.excludeShifts.includes('all') || agent.excludeShifts.includes(shiftIdx)) {
-      tags.push({ text: `No ${SHIFT_SHORT[shiftIdx]}`, level: 'err' });
-    }
-    if (typeof weekIdx === 'number' && (agent.excludeWeeks || []).includes(weekIdx + 1)) {
-      tags.push({ text: `No Wk ${weekIdx + 1}`, level: 'err' });
-    }
-    if (agent.excludeDates.includes(day.iso)) tags.push({ text: 'Excluded date', level: 'err' });
-    return tags;
-  }
-
   function openCellPicker(day, shiftIdx, currentVal, weekIdx) {
     const modal = document.getElementById('pickerModal');
     const title = document.getElementById('pickerTitle');
@@ -2404,6 +3097,8 @@
     sub.textContent = `Shift: ${SHIFT_LABELS[shiftIdx]}`;
     list.innerHTML = '';
 
+    const canSwapFromHere = currentVal !== 'Office Closed';
+    swapBtn.style.display = canSwapFromHere ? '' : 'none';
     swapBtn.onclick = () => {
       modal.classList.remove('open');
       startSwapMode(day.iso, shiftIdx, currentVal ? `${currentVal} on ${slotLabel}` : slotLabel);
@@ -2427,16 +3122,22 @@
         }
         const hadValue = Boolean(state.currentGrid[day.iso][shiftIdx]);
         state.currentGrid[day.iso][shiftIdx] = opt.val;
+        const hol = getHoliday(day.iso);
+        const isFullHol = hol && hol.type === 'full';
+        const isHalfSlot2 = hol && hol.type === 'half' && shiftIdx === 2;
         if (opt.val === '') {
           delete state.pinnedSlots[slotKey(day.iso, shiftIdx)];
-          if (hadValue) {
+          if (hadValue && !isFullHol && !isHalfSlot2) {
             state.clearedSlots[slotKey(day.iso, shiftIdx)] = true;
+          } else {
+            delete state.clearedSlots[slotKey(day.iso, shiftIdx)];
           }
         } else {
           state.pinnedSlots[slotKey(day.iso, shiftIdx)] = true;
           delete state.clearedSlots[slotKey(day.iso, shiftIdx)];
         }
         modal.classList.remove('open');
+        saveState();
         renderAll();
       });
       list.appendChild(btn);
@@ -2444,7 +3145,7 @@
 
     const activeAgents = state.roster.filter(a => a.active).sort((a, b) => compareByLastName(a.name, b.name));
     activeAgents.forEach(agent => {
-      const conflicts = getAgentConflictsForSlot(agent, day, shiftIdx, weekIdx);
+      const conflicts = getAgentConflictsForSlot(agent, day, shiftIdx, weekIdx, null);
       const hasExclusion = conflicts.some(c => c.level === 'err');
       const hasWarning = !hasExclusion && conflicts.some(c => c.level === 'warn');
       const btn = document.createElement('button');
@@ -2465,6 +3166,7 @@
         state.pinnedSlots[slotKey(day.iso, shiftIdx)] = true;
         delete state.clearedSlots[slotKey(day.iso, shiftIdx)];
         modal.classList.remove('open');
+        saveState();
         renderAll();
       });
       list.appendChild(btn);
@@ -2473,16 +3175,21 @@
     modal.classList.add('open');
   }
 
-  // ================= BOMBPROOF PRINT (ESCAPES GOOGLE SITES IFRAME SANDBOX) =================
+  // ================= BOMBPROOF PRINT (ESCAPES GOOGLE SITES IFRAME SANDBOX + KEEPS HOLIDAY OVERRIDES) =================
   function encodePrintPayload() {
+    const prefix = monthKey(state.year, state.month) + '-';
+    const monthHolidays = {};
+    Object.entries(state.holidays).forEach(([iso, hol]) => {
+      if (iso.startsWith(prefix)) monthHolidays[iso] = hol;
+    });
     const payload = {
       m: state.month,
       y: state.year,
       g: state.currentGrid,
-      h: state.holidays
+      p: state.pinnedSlots,
+      h: monthHolidays
     };
     const json = JSON.stringify(payload);
-    // UTF-8 safe base64
     return btoa(unescape(encodeURIComponent(json)));
   }
 
@@ -2509,6 +3216,7 @@
       '.print-helper-bar button { background: #059669; color: #fff; border: none; border-radius: 7px; padding: 7px 14px; font-weight: 700; cursor: pointer; font-size: 13.5px; }' +
       '.calendar-paper { max-width: 11in; margin: 0 auto; }' +
       '.shift-slot.is-pinned { box-shadow: none !important; }' +
+      '.shift-slot.is-inactive-agent, .day-cell.is-holiday .shift-slot.holiday-override.is-inactive-agent { background: transparent !important; outline: none !important; color: #0f172a !important; }' +
       '</style></head><body>' +
       '<div class="print-helper-bar no-print">' +
       '<span><strong>Print View Ready</strong></span>' +
@@ -2530,8 +3238,6 @@
       return;
     }
 
-    // Inside a Google Sites iframe, window.print() and blob: popups are blocked by sandbox rules.
-    // Open this exact HTTPS page in a new unsandboxed tab with the schedule encoded in #print=...
     const host = (window.location.hostname || '').toLowerCase();
     const isRealHostedPage =
       window.location.protocol.startsWith('http') &&
@@ -2553,7 +3259,6 @@
       return;
     }
 
-    // Fallback for raw "Embed Code" Google Sites blocks: download a self-printing HTML sheet
     try {
       const standalone = buildStandalonePrintHtml();
       const blob = new Blob([standalone], { type: 'text/html' });
@@ -2580,13 +3285,27 @@
     const data = decodePrintPayload(encoded);
     if (!data) return false;
 
+    isPrintOnlyMode = true;
     state.month = typeof data.m === 'number' ? data.m : state.month;
     state.year = typeof data.y === 'number' ? data.y : state.year;
     state.currentGrid = data.g || {};
     state.holidays = normalizeHolidays(data.h);
-    state.pinnedSlots = {};
 
-    // Hide all interactive UI and show only a clean print bar + the full-page calendar
+    // Restore manual pinned slots so white holiday override shifts print cleanly!
+    const restoredPins = (data.p && typeof data.p === 'object') ? { ...data.p } : {};
+    // Backwards-compat: if payload came from an older link without `p`, detect manual non-special holiday slots
+    if (!data.p) {
+      Object.entries(state.currentGrid).forEach(([iso, slots]) => {
+        const hol = getHoliday(iso);
+        if (hol && hol.type === 'full' && Array.isArray(slots)) {
+          for (let k = 0; k < 3; k++) {
+            if (isAgentNameValue(slots[k])) restoredPins[slotKey(iso, k)] = true;
+          }
+        }
+      });
+    }
+    state.pinnedSlots = restoredPins;
+
     document.querySelectorAll('.topbar, .status-card, .swap-banner, #tab-roster, #tab-holidays').forEach(el => {
       el.style.display = 'none';
     });
@@ -2608,12 +3327,13 @@
 
   // ================= MODALS & TOAST =================
   let toastTimer = null;
-  function showToast(msg) {
+  function showToast(msg, type = 'info') {
     const el = document.getElementById('toast');
     el.textContent = msg;
-    el.classList.add('show');
+    el.className = 'toast no-print show' + (type !== 'info' ? ` ${type}` : '');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+    const ms = (type === 'warn' || type === 'error') ? 5500 : 3200;
+    toastTimer = setTimeout(() => el.classList.remove('show'), ms);
   }
 
   function showAlert(title, msg) {
@@ -2656,13 +3376,20 @@
     const cancelBtn = document.getElementById('dialogCancel');
     cancelBtn.style.display = 'inline-flex';
     cancelBtn.onclick = () => modal.classList.remove('open');
-    const okBtn = document.getElementById('dialogOk');
-    okBtn.textContent = 'Add';
-    okBtn.onclick = () => {
-      const val = input.value.trim();
+    const submit = () => {
+      const val = normalizeName(input.value);
       if (!val) return;
       modal.classList.remove('open');
       onSubmit(val);
+    };
+    const okBtn = document.getElementById('dialogOk');
+    okBtn.textContent = 'Add';
+    okBtn.onclick = submit;
+    input.onkeydown = e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submit();
+      }
     };
     modal.classList.add('open');
     setTimeout(() => input.focus(), 50);
@@ -2683,36 +3410,46 @@
     monthSel.appendChild(opt);
   });
   monthSel.value = state.month;
-  monthSel.addEventListener('change', () => {
-    state.month = Number(monthSel.value);
-    state.currentGrid = {};
-    state.pinnedSlots = {};
-    state.clearedSlots = {};
-    undoStack = [];
-    cancelSwapMode();
-    updateUndoButton();
-    saveState();
-    renderAll();
-  });
 
   const yearSel = document.getElementById('yearSelect');
-  for (let y = 2027; y <= 2031; y++) {
-    const opt = document.createElement('option');
-    opt.value = y;
-    opt.textContent = y;
-    yearSel.appendChild(opt);
+  let maxYearOption = Math.max(MIN_YEAR + 10, state.year + 2);
+
+  function populateYearSelect() {
+    yearSel.innerHTML = '';
+    for (let y = MIN_YEAR; y <= maxYearOption; y++) {
+      const opt = document.createElement('option');
+      opt.value = y;
+      opt.textContent = y;
+      yearSel.appendChild(opt);
+    }
+    yearSel.value = state.year;
   }
-  yearSel.value = state.year;
-  yearSel.addEventListener('change', () => {
-    state.year = Number(yearSel.value);
-    state.currentGrid = {};
-    state.pinnedSlots = {};
-    state.clearedSlots = {};
+
+  populateYearSelect();
+
+  function switchActiveMonth(newYear, newMonth) {
+    commitActiveRefsToSchedules();
+    state.year = newYear;
+    state.month = newMonth;
+    if (state.year >= maxYearOption - 1) {
+      maxYearOption = state.year + 5;
+      populateYearSelect();
+    }
+    ensureHolidaysForYear(state.year);
+    loadMonthIntoActiveRefs(state.year, state.month);
     undoStack = [];
     cancelSwapMode();
     updateUndoButton();
     saveState();
     renderAll();
+  }
+
+  monthSel.addEventListener('change', () => {
+    switchActiveMonth(state.year, Number(monthSel.value));
+  });
+
+  yearSel.addEventListener('change', () => {
+    switchActiveMonth(Number(yearSel.value), state.month);
   });
 
   function switchTab(target) {
@@ -2726,8 +3463,6 @@
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
   });
-
-
 
   document.getElementById('generateBtn').addEventListener('click', generateSchedule);
   document.getElementById('undoBtn').addEventListener('click', performUndo);
@@ -2746,6 +3481,7 @@
         state.pinnedSlots = {};
         state.clearedSlots = {};
         cancelSwapMode();
+        saveState();
         renderAll();
         showToast('Calendar cleared.');
       }
@@ -2757,6 +3493,7 @@
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
       if (swapSource) { cancelSwapMode(); renderCalendar(); }
+      document.getElementById('dialogModal').classList.remove('open');
       document.getElementById('pickerModal').classList.remove('open');
       if (popover.classList.contains('open')) {
         popover.classList.remove('open');
@@ -2783,9 +3520,16 @@
 
   document.getElementById('addAgentBtn').addEventListener('click', () => {
     showPrompt('Add Agent', 'Enter the agent\'s full name:', name => {
+      const cleanName = normalizeName(name);
+      const lower = cleanName.toLowerCase();
+      if (state.roster.some(a => normalizeName(a.name).toLowerCase() === lower)) {
+        showAlert('Duplicate Agent', `"${cleanName}" is already on the roster.`);
+        return;
+      }
+      delete state.deletedDefaultNames[lower];
       state.roster.push({
         id: 'ag_' + Date.now(),
-        name,
+        name: cleanName,
         active: true,
         excludeDays: [],
         excludeShifts: [],
@@ -2796,7 +3540,7 @@
       state.roster.sort((a, b) => compareByLastName(a.name, b.name));
       saveState();
       renderAll();
-      showToast(`Added ${name}.`);
+      showToast(`Added ${cleanName}.`, 'success');
     });
   });
 
@@ -2829,12 +3573,18 @@
       showAlert('Missing Info', 'Select a date and enter a holiday or closure name.');
       return;
     }
+    if (d < getTodayIso()) {
+      showAlert('Past Date', 'Past dates are automatically cleared on load. Choose today or a future date.');
+      return;
+    }
     state.holidays[d] = { name: n, type: t };
+    delete state.deletedHolidays[d];
+    reconcileHolidayChange(d, t);
     document.getElementById('newHolidayDate').value = '';
     document.getElementById('newHolidayName').value = '';
     saveState();
     renderAll();
-    showToast(`Added ${t === 'half' ? 'half-day' : 'full-day'} holiday: ${n} (${d}).`);
+    showToast(`Added ${t === 'half' ? 'half-day' : 'full-day'} holiday: ${n} (${d}).`, 'success');
   });
 
   // Modal Dismiss
@@ -2847,6 +3597,9 @@
   document.getElementById('exclDoneBtn').addEventListener('click', closeExclusionsModal);
   document.getElementById('exclusionsModal').addEventListener('click', e => {
     if (e.target.id === 'exclusionsModal') closeExclusionsModal();
+  });
+  document.getElementById('dialogModal').addEventListener('click', e => {
+    if (e.target.id === 'dialogModal') document.getElementById('dialogModal').classList.remove('open');
   });
 
   if (!initPrintOnlyModeIfRequested()) {
