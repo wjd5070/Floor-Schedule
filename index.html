@@ -365,8 +365,15 @@
     letter-spacing: 0.02em;
   }
 
+  .cal-table-scroll {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
   .cal-table {
     width: 100%;
+    min-width: 720px;
     border-collapse: collapse;
     table-layout: fixed;
     border: 1.5px solid #94a3b8;
@@ -468,13 +475,17 @@
 
   .shift-slot {
     position: relative;
+    width: calc(100% - 10px);
     height: 28px;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 0 8px;
+    font-family: inherit;
     font-size: 13.5px;
     font-weight: 500;
+    background: transparent;
+    border: none;
     color: var(--paper-ink);
     cursor: pointer;
     border-radius: 5px;
@@ -484,6 +495,10 @@
     overflow: hidden;
     text-overflow: ellipsis;
     user-select: none;
+  }
+  .shift-slot:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -1px;
   }
 
   .shift-slot:hover {
@@ -646,6 +661,7 @@
   }
 
   .chip {
+    font-family: inherit;
     background: var(--surface);
     color: var(--text-secondary);
     border: 1px solid var(--border);
@@ -656,6 +672,10 @@
     cursor: pointer;
     user-select: none;
     transition: all 0.12s ease;
+  }
+  .chip:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
   }
   .chip:hover { border-color: #64748b; background: var(--surface-hover); color: var(--text); }
   .chip.on {
@@ -1072,8 +1092,15 @@
     .cal-title { font-size: 22pt !important; }
     .cal-subtitle { font-size: 11pt !important; }
 
+    .cal-table-scroll {
+      flex: 1 1 auto !important;
+      display: flex !important;
+      overflow: visible !important;
+      width: 100% !important;
+    }
     .cal-table {
       flex: 1 1 auto !important;
+      min-width: 0 !important;
       width: 100% !important;
       height: 100% !important;
       page-break-inside: avoid !important;
@@ -1175,19 +1202,21 @@
           <h1 id="calTitle" class="cal-title">FLOOR SCHEDULE • JANUARY 2027</h1>
         </div>
 
-        <table class="cal-table" id="calTable">
-          <thead>
-            <tr>
-              <th class="shift-col-hdr">Shift</th>
-              <th>Monday</th>
-              <th>Tuesday</th>
-              <th>Wednesday</th>
-              <th>Thursday</th>
-              <th>Friday</th>
-            </tr>
-          </thead>
-          <tbody id="calBody"></tbody>
-        </table>
+        <div class="cal-table-scroll">
+          <table class="cal-table" id="calTable">
+            <thead>
+              <tr>
+                <th class="shift-col-hdr">Shift</th>
+                <th>Monday</th>
+                <th>Tuesday</th>
+                <th>Wednesday</th>
+                <th>Thursday</th>
+                <th>Friday</th>
+              </tr>
+            </thead>
+            <tbody id="calBody"></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
@@ -1232,6 +1261,9 @@
           <option value="half">Half Day (No 2:00–4:00 Shift)</option>
         </select>
         <button id="addHolidayBtn" class="btn btn-primary">+ Add Date</button>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <select id="holidayYearFilter" aria-label="Filter Holidays by Year"></select>
       </div>
     </div>
 
@@ -1419,7 +1451,7 @@
     const map = {};
     const addFull = (dt, name) => {
       if (dt.getFullYear() === year) {
-        map[formatIso(dt)] = { name, type: 'full' };
+        map[formatIso(dt)] = { name, type: 'full', source: 'auto' };
       }
     };
 
@@ -1449,14 +1481,14 @@
     ].forEach(([m, d, label]) => {
       const iso = formatIso(observedEveDate(year, m, d));
       if (!map[iso]) {
-        map[iso] = { name: label, type: 'half' };
+        map[iso] = { name: label, type: 'half', source: 'auto' };
       }
     });
 
     // Apply any custom default holidays for this year
     Object.entries(CUSTOM_DEFAULT_HOLIDAYS).forEach(([iso, val]) => {
       if (iso.startsWith(`${year}-`) && val && val.name) {
-        map[iso] = { name: val.name, type: val.type === 'half' ? 'half' : 'full' };
+        map[iso] = { name: val.name, type: val.type === 'half' ? 'half' : 'full', source: 'auto' };
       }
     });
 
@@ -1490,12 +1522,26 @@
   function normalizeHolidays(rawMap) {
     const out = {};
     if (!rawMap || typeof rawMap !== 'object') return out;
+    const ruleCache = {};
     Object.entries(rawMap).forEach(([iso, val]) => {
-      if (typeof val === 'string') {
-        out[iso] = { name: val, type: 'full' };
-      } else if (val && val.name) {
-        out[iso] = { name: val.name, type: val.type === 'half' ? 'half' : 'full' };
+      const name = typeof val === 'string' ? val : (val && val.name ? val.name : '');
+      if (!name) return;
+      const type = (typeof val === 'object' && val.type === 'half') ? 'half' : 'full';
+      let source;
+      if (typeof val === 'object' && (val.source === 'auto' || val.source === 'manual')) {
+        source = val.source;
+      } else {
+        // Legacy migration: classify as auto if it matches the rule engine, otherwise preserve as manual
+        const yr = parseInt(String(iso).slice(0, 4), 10);
+        if (!Number.isNaN(yr)) {
+          if (!ruleCache[yr]) ruleCache[yr] = generateRuleHolidaysForYear(yr);
+          const ruleMatch = ruleCache[yr][iso];
+          source = (ruleMatch && ruleMatch.name === name && ruleMatch.type === type) ? 'auto' : 'manual';
+        } else {
+          source = 'manual';
+        }
       }
+      out[iso] = { name, type, source };
     });
     return out;
   }
@@ -1520,34 +1566,44 @@
     return changed;
   }
 
-  // Merge missing rule-based holidays for a given year without overwriting existing entries
+  // Merge missing or updated rule-based holidays for a given year without touching manual customizations
   function mergeRuleHolidaysForYear(year, holMap, deletedHolMap) {
     const todayIso = getTodayIso();
     const generated = generateRuleHolidaysForYear(year);
-    let added = false;
+    let changed = false;
     Object.entries(generated).forEach(([iso, val]) => {
       if (iso < todayIso) return;
       if (deletedHolMap && deletedHolMap[iso]) return;
-      if (!Object.prototype.hasOwnProperty.call(holMap, iso)) {
-        holMap[iso] = { ...val };
-        added = true;
+      const existing = holMap[iso];
+      if (!existing) {
+        holMap[iso] = { ...val, source: 'auto' };
+        changed = true;
+      } else if (existing.source === 'auto' && (existing.name !== val.name || existing.type !== val.type)) {
+        holMap[iso] = { ...val, source: 'auto' };
+        changed = true;
       }
     });
-    return added;
+    return changed;
   }
 
   function mergeCustomHolidays(holMap, deletedHolMap) {
     const todayIso = getTodayIso();
-    let added = false;
+    let changed = false;
     Object.entries(CUSTOM_DEFAULT_HOLIDAYS).forEach(([iso, val]) => {
       if (iso < todayIso) return;
       if (deletedHolMap && deletedHolMap[iso]) return;
-      if (!Object.prototype.hasOwnProperty.call(holMap, iso) && val && val.name) {
-        holMap[iso] = { name: val.name, type: val.type === 'half' ? 'half' : 'full' };
-        added = true;
+      if (!val || !val.name) return;
+      const targetType = val.type === 'half' ? 'half' : 'full';
+      const existing = holMap[iso];
+      if (!existing) {
+        holMap[iso] = { name: val.name, type: targetType, source: 'auto' };
+        changed = true;
+      } else if (existing.source === 'auto' && (existing.name !== val.name || existing.type !== targetType)) {
+        holMap[iso] = { name: val.name, type: targetType, source: 'auto' };
+        changed = true;
       }
     });
-    return added;
+    return changed;
   }
 
   // ================= NORMALIZE / MERGE ROSTER =================
@@ -1780,10 +1836,16 @@
   }
 
   function pushUndo() {
+    commitActiveRefsToSchedules();
     undoStack.push({
-      grid: JSON.parse(JSON.stringify(state.currentGrid)),
-      pinned: JSON.parse(JSON.stringify(state.pinnedSlots)),
-      cleared: JSON.parse(JSON.stringify(state.clearedSlots))
+      month: state.month,
+      year: state.year,
+      roster: JSON.parse(JSON.stringify(state.roster)),
+      holidays: JSON.parse(JSON.stringify(state.holidays)),
+      schedules: JSON.parse(JSON.stringify(state.schedules)),
+      deletedDefaultNames: JSON.parse(JSON.stringify(state.deletedDefaultNames)),
+      deletedHolidays: JSON.parse(JSON.stringify(state.deletedHolidays)),
+      onlyChecked: state.onlyChecked
     });
     if (undoStack.length > MAX_UNDO) undoStack.shift();
     updateUndoButton();
@@ -1792,13 +1854,37 @@
   function performUndo() {
     if (undoStack.length === 0) return;
     const prev = undoStack.pop();
-    state.currentGrid = prev.grid;
-    state.pinnedSlots = prev.pinned;
-    state.clearedSlots = prev.cleared || {};
+    state.month = prev.month;
+    state.year = prev.year;
+    state.roster = prev.roster;
+    state.holidays = prev.holidays;
+    state.schedules = prev.schedules;
+    state.deletedDefaultNames = prev.deletedDefaultNames || {};
+    state.deletedHolidays = prev.deletedHolidays || {};
+    state.onlyChecked = Boolean(prev.onlyChecked);
+    if (state.year > maxYearOption) {
+      maxYearOption = state.year + 5;
+      populateYearSelect();
+    }
+    monthSel.value = state.month;
+    yearSel.value = state.year;
+    if (holidayFilterMode !== 'all') {
+      holidayFilterMode = String(state.year);
+    }
+    loadMonthIntoActiveRefs(state.year, state.month);
     cancelSwapMode();
     updateUndoButton();
     saveState();
     renderAll();
+    if (activeExclAgent) {
+      const updated = state.roster.find(a => a.id === activeExclAgent.id);
+      if (updated) {
+        activeExclAgent = updated;
+        renderExclusionsModal();
+      } else {
+        closeExclusionsModal();
+      }
+    }
     showToast('Undid last change.');
   }
 
@@ -2078,11 +2164,17 @@
         if (isBackfillMode) {
           for (let si = 0; si < 3; si++) {
             const key = slotKey(day.iso, si);
-            if (state.clearedSlots[key]) {
+            const prevVal = prevSlots[si] || '';
+            const isInactiveOccupied = isAgentNameValue(prevVal) && !activeNameSet.has(prevVal);
+            if (state.clearedSlots[key] || isInactiveOccupied) {
+              if (isInactiveOccupied) {
+                delete state.pinnedSlots[key];
+                droppedInactivePins++;
+              }
               freshGrid[day.iso][si] = '';
               openSlots.push({ wi, di, si, iso: day.iso, dayName: day.dayName });
             } else {
-              const val = prevSlots[si] || (hol && hol.type === 'half' && si === 2 ? 'No Shift' : '');
+              const val = prevVal || (hol && hol.type === 'half' && si === 2 ? 'No Shift' : '');
               freshGrid[day.iso][si] = val;
               if (val) recordBase(val, wi, di, si);
             }
@@ -2113,13 +2205,15 @@
         if (
           di === 2 &&
           wedLockAgent &&
+          !wedLockAgent.excludeDays.includes('Wednesday') &&
+          !wedLockAgent.excludeShifts.includes('all') &&
           !wedLockAgent.excludeDates.includes(day.iso) &&
           !isWeekExcluded(wedLockAgent, state.year, state.month, wi + 1)
         ) {
-          if (!freshGrid[day.iso][1] && !state.pinnedSlots[slotKey(day.iso, 1)]) {
+          if (!wedLockAgent.excludeShifts.includes(1) && !freshGrid[day.iso][1] && !state.pinnedSlots[slotKey(day.iso, 1)]) {
             freshGrid[day.iso][1] = wedLockAgent.name;
           }
-          if (!freshGrid[day.iso][2] && !state.pinnedSlots[slotKey(day.iso, 2)]) {
+          if (!wedLockAgent.excludeShifts.includes(2) && !freshGrid[day.iso][2] && !state.pinnedSlots[slotKey(day.iso, 2)]) {
             freshGrid[day.iso][2] = wedLockAgent.name;
           }
         }
@@ -2179,11 +2273,12 @@
     saveState();
     renderAll();
 
-    if (unfilledCount > 0) {
-      const msg = isBackfillMode
-        ? `⚠️ Filled ${openSlots.length - unfilledCount} of ${openSlots.length} cleared shift(s); ${unfilledCount} UNFILLED — check exclusions.`
-        : `⚠️ Schedule generated with ${unfilledCount} UNFILLED slot${unfilledCount === 1 ? '' : 's'} — check exclusions or add active agents.`;
-      showToast(msg, 'warn');
+    const validation = validateMonthSchedule(state.currentGrid, state.year, state.month);
+    if (validation.unfilled > 0 || validation.warnings > 0) {
+      const parts = [];
+      if (validation.unfilled > 0) parts.push(`${validation.unfilled} UNFILLED slot${validation.unfilled === 1 ? '' : 's'}`);
+      if (validation.warnings > 0) parts.push(`${validation.warnings} rule conflict${validation.warnings === 1 ? '' : 's'}`);
+      showToast(`⚠️ Schedule ready with ${parts.join(' and ')} — review highlighted slots or exclusions.`, 'warn');
     } else if (isBackfillMode) {
       showToast(`Filled ${openSlots.length} cleared shift${openSlots.length === 1 ? '' : 's'} without changing the rest of the calendar.`, 'success');
     } else {
@@ -2193,6 +2288,59 @@
       const suffix = notes.length ? ` (${notes.join(', ')})` : '';
       showToast(`Generated balanced schedule for ${MONTHS[state.month]} ${state.year}${suffix}.`, 'success');
     }
+  }
+
+  // Silent final validation pass (respects intentional manual overrides on holidays & Sherry's Wed lock)
+  function validateMonthSchedule(grid, year, month) {
+    const weeks = getMonthGridWeeks(year, month);
+    let unfilled = 0;
+    let warnings = 0;
+
+    weeks.forEach((week, wi) => {
+      week.forEach((day, di) => {
+        if (!day.inMonth) return;
+        const hol = getHoliday(day.iso);
+        const slots = Array.isArray(grid[day.iso]) ? grid[day.iso] : ['', '', ''];
+        const seenToday = new Set();
+
+        for (let si = 0; si < 3; si++) {
+          if (hol && hol.type === 'full' && !state.pinnedSlots[slotKey(day.iso, si)]) continue;
+          const val = slots[si] || '';
+          if (!val) continue;
+          if (String(val).includes('UNFILLED')) {
+            unfilled++;
+            continue;
+          }
+          if (!isAgentNameValue(val)) continue;
+
+          const agent = findAgentByName(val);
+          if (!agent || !agent.active) {
+            warnings++;
+            continue;
+          }
+
+          // Check double-booking (allow Sherry's intentional Wed 12-4 double shift)
+          const isSherryWedDouble = di === 2 && isSherry(agent) && agent.wedLock && (si === 1 || si === 2);
+          if (seenToday.has(val) && !isSherryWedDouble) {
+            warnings++;
+          }
+          seenToday.add(val);
+
+          // Check exclusions (skip intentional manual pins so user overrides don't nag unless inactive)
+          if (!state.pinnedSlots[slotKey(day.iso, si)]) {
+            const hasExcl =
+              agent.excludeDays.includes(day.dayName) ||
+              agent.excludeShifts.includes('all') ||
+              agent.excludeShifts.includes(si) ||
+              isWeekExcluded(agent, year, month, wi + 1) ||
+              agent.excludeDates.includes(day.iso);
+            if (hasExcl) warnings++;
+          }
+        }
+      });
+    });
+
+    return { unfilled, warnings };
   }
 
   // Dynamic MRV (hardest-slots-first) with order-independent fairness scoring
@@ -2542,7 +2690,8 @@
         }
 
         for (let si = 0; si < 3; si++) {
-          const slotDiv = document.createElement('div');
+          const slotDiv = document.createElement(day.inMonth ? 'button' : 'div');
+          if (day.inMonth) slotDiv.type = 'button';
           slotDiv.className = 'shift-slot';
           const val = day.inMonth ? (slots[si] || '') : '';
           slotDiv.textContent = val;
@@ -2805,8 +2954,11 @@
     const dayWrap = document.createElement('div');
     dayWrap.className = 'chip-group';
     DAY_NAMES.forEach((dName, idx) => {
-      const chip = document.createElement('span');
-      chip.className = 'chip' + (agent.excludeDays.includes(dName) ? ' on' : '');
+      const isOn = agent.excludeDays.includes(dName);
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+      chip.className = 'chip' + (isOn ? ' on' : '');
       chip.textContent = DAY_SHORT[idx];
       chip.addEventListener('click', () => {
         const pos = agent.excludeDays.indexOf(dName);
@@ -2828,8 +2980,11 @@
     const shiftWrap = document.createElement('div');
     shiftWrap.className = 'chip-group';
     [0, 1, 2].forEach(si => {
-      const chip = document.createElement('span');
-      chip.className = 'chip' + (agent.excludeShifts.includes(si) ? ' on' : '');
+      const isOn = agent.excludeShifts.includes(si);
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+      chip.className = 'chip' + (isOn ? ' on' : '');
       chip.textContent = SHIFT_LABELS[si];
       chip.addEventListener('click', () => {
         const pos = agent.excludeShifts.indexOf(si);
@@ -2858,8 +3013,11 @@
       const firstD = inMonthDays[0] || wkDays[0];
       const lastD = inMonthDays[inMonthDays.length - 1] || wkDays[wkDays.length - 1];
       const rangeTip = `${SHORT_MONTHS[firstD.date.getMonth()]} ${firstD.date.getDate()} – ${SHORT_MONTHS[lastD.date.getMonth()]} ${lastD.date.getDate()}`;
-      const chip = document.createElement('span');
-      chip.className = 'chip' + (agent.excludeWeeks.includes(scopedKey) ? ' on' : '');
+      const isOn = agent.excludeWeeks.includes(scopedKey);
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+      chip.className = 'chip' + (isOn ? ' on' : '');
       chip.textContent = `Wk ${wkNum} (${rangeTip})`;
       chip.addEventListener('click', () => {
         const pos = agent.excludeWeeks.indexOf(scopedKey);
@@ -2928,7 +3086,9 @@
       secLock.innerHTML = '<div class="excl-label">Sherry\'s Double Shift</div>';
       const lockWrap = document.createElement('div');
       lockWrap.className = 'chip-group';
-      const lockChip = document.createElement('span');
+      const lockChip = document.createElement('button');
+      lockChip.type = 'button';
+      lockChip.setAttribute('aria-pressed', agent.wedLock ? 'true' : 'false');
       lockChip.className = 'chip ' + (agent.wedLock ? 'lock-on' : 'lock-off');
       lockChip.textContent = agent.wedLock ? '✓ Wed 12:00 – 4:00 Locked' : 'Wed 12:00 – 4:00 Lock: Off';
       lockChip.addEventListener('click', () => {
@@ -2943,10 +3103,50 @@
     }
   }
 
+  let holidayFilterMode = String(state.year);
+
+  function populateHolidayYearFilter() {
+    const sel = document.getElementById('holidayYearFilter');
+    if (!sel) return;
+    const years = new Set();
+    for (let y = MIN_YEAR; y <= maxYearOption; y++) years.add(y);
+    Object.keys(state.holidays).forEach(iso => {
+      const y = parseInt(iso.slice(0, 4), 10);
+      if (!Number.isNaN(y) && y >= MIN_YEAR) years.add(y);
+    });
+    const sortedYears = Array.from(years).sort((a, b) => a - b);
+
+    sel.innerHTML = '';
+    const allOpt = document.createElement('option');
+    allOpt.value = 'all';
+    allOpt.textContent = 'All Years';
+    sel.appendChild(allOpt);
+
+    sortedYears.forEach(y => {
+      const opt = document.createElement('option');
+      opt.value = String(y);
+      opt.textContent = String(y);
+      sel.appendChild(opt);
+    });
+
+    if (holidayFilterMode !== 'all' && !sortedYears.includes(Number(holidayFilterMode))) {
+      holidayFilterMode = String(state.year);
+    }
+    sel.value = holidayFilterMode;
+  }
+
   function renderHolidays() {
+    populateHolidayYearFilter();
     const tbody = document.getElementById('holidaysBody');
     tbody.innerHTML = '';
-    const sorted = Object.entries(state.holidays).sort((a, b) => a[0].localeCompare(b[0]));
+    const sorted = Object.entries(state.holidays)
+      .filter(([iso]) => holidayFilterMode === 'all' || iso.startsWith(holidayFilterMode + '-'))
+      .sort((a, b) => a[0].localeCompare(b[0]));
+
+    if (sorted.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--muted); padding:18px;">No holidays listed for this filter.</td></tr>';
+      return;
+    }
 
     sorted.forEach(([iso, hol]) => {
       const tr = document.createElement('tr');
@@ -2954,22 +3154,31 @@
       tr.innerHTML = `
         <td style="font-weight:600;">${escapeHtml(iso)}</td>
         <td>${escapeHtml(hol.name)}</td>
-        <td><span class="chip ${isHalf ? 'half-tag' : 'full-tag'}">${isHalf ? 'Half Day (No 2–4)' : 'Full Day (Closed)'}</span></td>
-        <td style="text-align:right;"><button class="btn btn-danger btn-sm">Remove</button></td>
+        <td><button type="button" class="chip ${isHalf ? 'half-tag' : 'full-tag'}">${isHalf ? 'Half Day (No 2–4)' : 'Full Day (Closed)'}</button></td>
+        <td style="text-align:right;"><button type="button" class="btn btn-danger btn-sm remove-hol-btn">Remove</button></td>
       `;
       tr.querySelector('.chip').addEventListener('click', () => {
+        pushUndo();
         hol.type = hol.type === 'half' ? 'full' : 'half';
+        hol.source = 'manual';
         reconcileHolidayChange(iso, hol.type);
         saveState();
         renderAll();
       });
-      tr.querySelector('button').addEventListener('click', () => {
-        delete state.holidays[iso];
-        state.deletedHolidays[iso] = true;
-        reconcileHolidayChange(iso, null);
-        saveState();
-        renderAll();
-        showToast(`Removed holiday ${hol.name}.`);
+      tr.querySelector('.remove-hol-btn').addEventListener('click', () => {
+        showConfirm(
+          'Remove Holiday?',
+          `Remove "${hol.name}" (${iso}) from the Holidays list?`,
+          () => {
+            pushUndo();
+            delete state.holidays[iso];
+            state.deletedHolidays[iso] = true;
+            reconcileHolidayChange(iso, null);
+            saveState();
+            renderAll();
+            showToast(`Removed holiday ${hol.name}.`);
+          }
+        );
       });
       tbody.appendChild(tr);
     });
@@ -3375,238 +3584,4 @@
     input.value = '';
     const cancelBtn = document.getElementById('dialogCancel');
     cancelBtn.style.display = 'inline-flex';
-    cancelBtn.onclick = () => modal.classList.remove('open');
-    const submit = () => {
-      const val = normalizeName(input.value);
-      if (!val) return;
-      modal.classList.remove('open');
-      onSubmit(val);
-    };
-    const okBtn = document.getElementById('dialogOk');
-    okBtn.textContent = 'Add';
-    okBtn.onclick = submit;
-    input.onkeydown = e => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        submit();
-      }
-    };
-    modal.classList.add('open');
-    setTimeout(() => input.focus(), 50);
-  }
-
-  function escapeHtml(str) {
-    return String(str).replace(/[&<>"']/g, m => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[m]));
-  }
-
-  // ================= INIT CONTROLS =================
-  const monthSel = document.getElementById('monthSelect');
-  MONTHS.forEach((m, i) => {
-    const opt = document.createElement('option');
-    opt.value = i;
-    opt.textContent = m;
-    monthSel.appendChild(opt);
-  });
-  monthSel.value = state.month;
-
-  const yearSel = document.getElementById('yearSelect');
-  let maxYearOption = Math.max(MIN_YEAR + 10, state.year + 2);
-
-  function populateYearSelect() {
-    yearSel.innerHTML = '';
-    for (let y = MIN_YEAR; y <= maxYearOption; y++) {
-      const opt = document.createElement('option');
-      opt.value = y;
-      opt.textContent = y;
-      yearSel.appendChild(opt);
-    }
-    yearSel.value = state.year;
-  }
-
-  populateYearSelect();
-
-  function switchActiveMonth(newYear, newMonth) {
-    commitActiveRefsToSchedules();
-    state.year = newYear;
-    state.month = newMonth;
-    if (state.year >= maxYearOption - 1) {
-      maxYearOption = state.year + 5;
-      populateYearSelect();
-    }
-    ensureHolidaysForYear(state.year);
-    loadMonthIntoActiveRefs(state.year, state.month);
-    undoStack = [];
-    cancelSwapMode();
-    updateUndoButton();
-    saveState();
-    renderAll();
-  }
-
-  monthSel.addEventListener('change', () => {
-    switchActiveMonth(state.year, Number(monthSel.value));
-  });
-
-  yearSel.addEventListener('change', () => {
-    switchActiveMonth(Number(yearSel.value), state.month);
-  });
-
-  function switchTab(target) {
-    popover.classList.remove('open');
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === target));
-    document.getElementById('tab-calendar').style.display = target === 'calendar' ? 'block' : 'none';
-    document.getElementById('tab-roster').classList.toggle('active', target === 'roster');
-    document.getElementById('tab-holidays').classList.toggle('active', target === 'holidays');
-  }
-
-  document.querySelectorAll('.tab-btn').forEach(btn => {
-    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-  });
-
-  document.getElementById('generateBtn').addEventListener('click', generateSchedule);
-  document.getElementById('undoBtn').addEventListener('click', performUndo);
-  document.getElementById('cancelSwapBtn').addEventListener('click', () => {
-    cancelSwapMode();
-    renderCalendar();
-  });
-
-  document.getElementById('clearBtn').addEventListener('click', () => {
-    showConfirm(
-      'Clear Calendar?',
-      `Clear all assigned names (including manual edits) for ${MONTHS[state.month]} ${state.year}? (Holidays stay marked.)`,
-      () => {
-        pushUndo();
-        state.currentGrid = {};
-        state.pinnedSlots = {};
-        state.clearedSlots = {};
-        cancelSwapMode();
-        saveState();
-        renderAll();
-        showToast('Calendar cleared.');
-      }
-    );
-  });
-
-  document.getElementById('printBtn').addEventListener('click', handlePrint);
-
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') {
-      if (swapSource) { cancelSwapMode(); renderCalendar(); }
-      document.getElementById('dialogModal').classList.remove('open');
-      document.getElementById('pickerModal').classList.remove('open');
-      if (popover.classList.contains('open')) {
-        popover.classList.remove('open');
-      } else {
-        closeExclusionsModal();
-      }
-    }
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
-      const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
-      if (tag !== 'input' && tag !== 'textarea' && undoStack.length > 0) {
-        e.preventDefault();
-        performUndo();
-      }
-    }
-  });
-
-  // Roster Controls
-  document.getElementById('rosterSearch').addEventListener('input', renderRoster);
-  document.getElementById('filterCheckedBtn').addEventListener('click', () => {
-    state.onlyChecked = !state.onlyChecked;
-    saveState();
-    renderRoster();
-  });
-
-  document.getElementById('addAgentBtn').addEventListener('click', () => {
-    showPrompt('Add Agent', 'Enter the agent\'s full name:', name => {
-      const cleanName = normalizeName(name);
-      const lower = cleanName.toLowerCase();
-      if (state.roster.some(a => normalizeName(a.name).toLowerCase() === lower)) {
-        showAlert('Duplicate Agent', `"${cleanName}" is already on the roster.`);
-        return;
-      }
-      delete state.deletedDefaultNames[lower];
-      state.roster.push({
-        id: 'ag_' + Date.now(),
-        name: cleanName,
-        active: true,
-        excludeDays: [],
-        excludeShifts: [],
-        excludeWeeks: [],
-        excludeDates: [],
-        wedLock: false
-      });
-      state.roster.sort((a, b) => compareByLastName(a.name, b.name));
-      saveState();
-      renderAll();
-      showToast(`Added ${cleanName}.`, 'success');
-    });
-  });
-
-  document.getElementById('resetNamesBtn').addEventListener('click', () => {
-    showConfirm(
-      'Reset Roster?',
-      'This will:\n• Show all agents\n• Uncheck all Active boxes\n• Clear all Day, Shift, Week, and Date exclusions\n\nAgent names and Sherry Gallo\'s Wed 12–4 Lock will NOT be affected.',
-      () => {
-        state.onlyChecked = false;
-        state.roster.forEach(a => {
-          a.active = false;
-          a.excludeDays = [];
-          a.excludeShifts = [];
-          a.excludeWeeks = [];
-          a.excludeDates = [];
-        });
-        saveState();
-        renderAll();
-        showToast('Roster reset for new month.');
-      }
-    );
-  });
-
-  // Holidays Control
-  document.getElementById('addHolidayBtn').addEventListener('click', () => {
-    const d = document.getElementById('newHolidayDate').value;
-    const n = document.getElementById('newHolidayName').value.trim();
-    const t = document.getElementById('newHolidayType').value === 'half' ? 'half' : 'full';
-    if (!d || !n) {
-      showAlert('Missing Info', 'Select a date and enter a holiday or closure name.');
-      return;
-    }
-    if (d < getTodayIso()) {
-      showAlert('Past Date', 'Past dates are automatically cleared on load. Choose today or a future date.');
-      return;
-    }
-    state.holidays[d] = { name: n, type: t };
-    delete state.deletedHolidays[d];
-    reconcileHolidayChange(d, t);
-    document.getElementById('newHolidayDate').value = '';
-    document.getElementById('newHolidayName').value = '';
-    saveState();
-    renderAll();
-    showToast(`Added ${t === 'half' ? 'half-day' : 'full-day'} holiday: ${n} (${d}).`, 'success');
-  });
-
-  // Modal Dismiss
-  document.getElementById('pickerCancel').addEventListener('click', () => {
-    document.getElementById('pickerModal').classList.remove('open');
-  });
-  document.getElementById('pickerModal').addEventListener('click', e => {
-    if (e.target.id === 'pickerModal') e.target.classList.remove('open');
-  });
-  document.getElementById('exclDoneBtn').addEventListener('click', closeExclusionsModal);
-  document.getElementById('exclusionsModal').addEventListener('click', e => {
-    if (e.target.id === 'exclusionsModal') closeExclusionsModal();
-  });
-  document.getElementById('dialogModal').addEventListener('click', e => {
-    if (e.target.id === 'dialogModal') document.getElementById('dialogModal').classList.remove('open');
-  });
-
-  if (!initPrintOnlyModeIfRequested()) {
-    updateUndoButton();
-    renderAll();
-  }
-})();
-</script>
-</body>
-</html>
+    cancelBtn.onc
