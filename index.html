@@ -4068,6 +4068,93 @@
     );
   }
 
+  function toUnicodeBold(str) {
+    let out = '';
+    for (const ch of String(str || '')) {
+      const code = ch.charCodeAt(0);
+      if (code >= 65 && code <= 90) {
+        out += String.fromCodePoint(0x1D400 + (code - 65));
+      } else if (code >= 97 && code <= 122) {
+        out += String.fromCodePoint(0x1D41A + (code - 97));
+      } else if (code >= 48 && code <= 57) {
+        out += String.fromCodePoint(0x1D7CE + (code - 48));
+      } else {
+        out += ch;
+      }
+    }
+    return out;
+  }
+
+  function formatAgentEmailShiftLines(entries) {
+    // 1. Group by date ISO to merge consecutive 12-2 + 2-4 into 12-4
+    const byDate = new Map();
+    entries.forEach(e => {
+      if (!byDate.has(e.iso)) {
+        byDate.set(e.iso, {
+          iso: e.iso,
+          dayName: e.dayName,
+          monthShort: e.monthShort,
+          dayNum: e.dayNum,
+          shifts: []
+        });
+      }
+      const rec = byDate.get(e.iso);
+      if (!rec.shifts.includes(e.si)) rec.shifts.push(e.si);
+    });
+
+    const normalized = [];
+    Array.from(byDate.values()).forEach(rec => {
+      rec.shifts.sort((a, b) => a - b);
+      const has1 = rec.shifts.includes(1);
+      const has2 = rec.shifts.includes(2);
+      if (has1 && has2) {
+        if (rec.shifts.includes(0)) {
+          normalized.push({ ...rec, timeLabel: SHIFT_SHORT[0] });
+        }
+        normalized.push({ ...rec, timeLabel: '12–4' });
+      } else {
+        rec.shifts.forEach(si => {
+          normalized.push({ ...rec, timeLabel: SHIFT_SHORT[si] });
+        });
+      }
+    });
+
+    // 2. Collapse repeated same-weekday + same-month + 12–4 double shifts (e.g., Sherry's Wednesdays)
+    const lines = [];
+    const groupedDouble = new Map();
+    const order = [];
+
+    normalized.forEach(item => {
+      if (item.timeLabel === '12–4') {
+        const key = `${item.dayName}|${item.monthShort}|${item.timeLabel}`;
+        if (!groupedDouble.has(key)) {
+          groupedDouble.set(key, {
+            dayName: item.dayName,
+            monthShort: item.monthShort,
+            timeLabel: item.timeLabel,
+            dayNums: []
+          });
+          order.push({ type: 'double', key });
+        }
+        groupedDouble.get(key).dayNums.push(item.dayNum);
+      } else {
+        order.push({ type: 'single', item });
+      }
+    });
+
+    order.forEach(entry => {
+      if (entry.type === 'double') {
+        const g = groupedDouble.get(entry.key);
+        lines.push(`${g.dayName}, ${g.monthShort} ${g.dayNums.join(', ')}  ·  ${g.timeLabel}`);
+      } else {
+        const it = entry.item;
+        lines.push(`${it.dayName}, ${it.monthShort} ${it.dayNum}  ·  ${it.timeLabel}`);
+      }
+    });
+
+    return lines;
+  }
+
   function buildMonthEmailData() {
     const weeks = getMonthGridWeeks(state.year, state.month);
     const shiftsByAgent = new Map();
@@ -4087,7 +4174,13 @@
           const val = slots[si] || '';
           if (!isAgentNameValue(val)) continue;
           if (!shiftsByAgent.has(val)) shiftsByAgent.set(val, []);
-          shiftsByAgent.get(val).push(`${dtStr} (${SHIFT_SHORT[si]})`);
+          shiftsByAgent.get(val).push({
+            iso: day.iso,
+            dayName: day.dayName,
+            monthShort: SHORT_MONTHS[day.date.getMonth()],
+            dayNum: day.date.getDate(),
+            si
+          });
         }
       });
     });
@@ -4113,21 +4206,21 @@
           ccEmails.push(em);
         }
       }
-      const lines = (shiftsByAgent.get(name) || []).map(s => `- ${s}`).join('\n');
-      sections.push(`${name}\n${lines}`);
+      const lines = formatAgentEmailShiftLines(shiftsByAgent.get(name) || []).join('\n');
+      sections.push(`${toUnicodeBold(name)}\n${lines}\n___`);
     });
 
     const subject = `Floor Schedule — ${MONTHS[state.month]}`;
-    const bodyParts = [
+    const body = [
       'Hi everyone,',
       '',
-      `Here is the floor schedule for ${MONTHS[state.month]}:`
-    ];
-    if (closures.length > 0) {
-      bodyParts.push('', 'Office Closures / Half Days:', ...closures.map(c => `- ${c}`));
-    }
-    bodyParts.push('', sections.join('\n\n'), '', 'Thanks,');
-    const body = bodyParts.join('\n');
+      `Here is the floor schedule for ${MONTHS[state.month]}:`,
+      '',
+      '',
+      sections.join('\n\n'),
+      '',
+      'Thanks,'
+    ].join('\n');
 
     const ccStr = ccEmails.join(', ');
     const validation = validateMonthSchedule(state.currentGrid, state.year, state.month, {
@@ -4200,7 +4293,7 @@
 
     const closuresBox = document.getElementById('emailModalClosures');
     if (data.closures.length > 0) {
-      closuresBox.textContent = `Included in message: ${data.closures.join(' • ')}`;
+      closuresBox.textContent = `Month closures (not in email): ${data.closures.join(' • ')}`;
       closuresBox.classList.add('show');
     } else {
       closuresBox.textContent = '';
