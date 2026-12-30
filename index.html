@@ -2475,14 +2475,23 @@
           } else if (!agent.active) {
             reasons.push('Inactive');
           } else {
-            // Check double-booking (allow Sherry's intentional Wed 12-4 double shift)
-            const isSherryWedDouble = di === 2 && isSherry(agent) && agent.wedLock && (si === 1 || si === 2);
-            if (seenToday.has(val) && !isSherryWedDouble) {
-              reasons.push('Double-booked');
-              const prevSi = seenToday.get(val);
-              addSlotIssue(day.iso, prevSi, 'Double-booked');
+            // Check double-booking (exempt ONLY Sherry's exact Wed 12-2 + 2-4 pair)
+            const prevShifts = seenToday.get(val) || [];
+            if (prevShifts.length > 0) {
+              const isExactSherryWedPair =
+                di === 2 &&
+                isSherry(agent) &&
+                agent.wedLock &&
+                prevShifts.length === 1 &&
+                prevShifts[0] === 1 &&
+                si === 2;
+              if (!isExactSherryWedPair) {
+                reasons.push('Double-booked');
+                prevShifts.forEach(prevSi => addSlotIssue(day.iso, prevSi, 'Double-booked'));
+              }
             }
-            seenToday.set(val, si);
+            prevShifts.push(si);
+            seenToday.set(val, prevShifts);
 
             // Check exclusions (always check in Email/visual audit, or when unpinned in Generate toast)
             if (includePinnedExclusions || !isPinned) {
@@ -3602,7 +3611,7 @@
     const closeScript = '</' + 'script>';
     return (
       '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8" />' +
-      '<title>Floor Schedule — ' + MONTHS[state.month] + '</title>' +
+      '<title>Floor Schedule — ' + MONTHS[state.month] + ' ' + state.year + '</title>' +
       styleTags +
       '<style>' +
       'body { background: #e6ebf1; padding: 18px; }' +
@@ -4030,8 +4039,24 @@
   const GMAIL_URL_WARN_LIMIT = 7500;
   let activeEmailMeta = null;
 
+  const emailValidatorInput = document.createElement('input');
+  emailValidatorInput.type = 'email';
+
   function isValidEmail(str) {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(str || '').trim());
+    const trimmed = String(str || '').trim();
+    if (!trimmed || trimmed.length > 254 || /\s/.test(trimmed)) return false;
+    const atParts = trimmed.split('@');
+    if (atParts.length !== 2) return false;
+    const [local, domain] = atParts;
+    if (!local || !domain || local.length > 64) return false;
+    if (local.startsWith('.') || local.endsWith('.') || local.includes('..')) return false;
+    if (domain.startsWith('.') || domain.endsWith('.') || domain.includes('..')) return false;
+    const labels = domain.split('.');
+    if (labels.length < 2) return false;
+    if (!labels.every(lbl => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(lbl))) return false;
+    if (!/^[a-z]{2,}$/i.test(labels[labels.length - 1])) return false;
+    emailValidatorInput.value = trimmed;
+    return emailValidatorInput.checkValidity();
   }
 
   function buildGmailComposeUrl(cc, subject, body) {
@@ -4054,7 +4079,7 @@
         const hol = getHoliday(day.iso);
         const dtStr = `${DAY_SHORT[day.dayIdx]} ${SHORT_MONTHS[day.date.getMonth()]} ${day.date.getDate()}`;
         if (hol) {
-          closures.push(`${dtStr}: ${hol.name} (${hol.type === 'half' ? 'Half Day — No 2–4' : 'Office Closed'})`);
+          closures.push(`${dtStr}: ${hol.name} (${hol.type === 'half' ? 'Half Day' : 'Office Closed'})`);
         }
         const slots = Array.isArray(state.currentGrid[day.iso]) ? state.currentGrid[day.iso] : ['', '', ''];
         for (let si = 0; si < 3; si++) {
@@ -4092,7 +4117,7 @@
       sections.push(`${name}\n${lines}`);
     });
 
-    const subject = `Floor Schedule — ${MONTHS[state.month]} ${state.year}`;
+    const subject = `Floor Schedule — ${MONTHS[state.month]}`;
     const bodyParts = [
       'Hi everyone,',
       '',
@@ -4224,7 +4249,7 @@
   });
   document.getElementById('openGmailBtn').addEventListener('click', () => {
     const cc = document.getElementById('emailCcText').value.trim();
-    const subj = `Floor Schedule — ${MONTHS[state.month]} ${state.year}`;
+    const subj = (activeEmailMeta && activeEmailMeta.subject) ? activeEmailMeta.subject : `Floor Schedule — ${MONTHS[state.month]}`;
     const body = document.getElementById('emailBodyText').value;
     const url = buildGmailComposeUrl(cc, subj, body);
     updateEmailModalWarnings();
