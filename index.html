@@ -4145,10 +4145,10 @@
     order.forEach(entry => {
       if (entry.type === 'double') {
         const g = groupedDouble.get(entry.key);
-        lines.push(`${g.dayName}, ${g.monthShort} ${g.dayNums.join(', ')}  ·  ${g.timeLabel}`);
+        lines.push(`${g.dayName}   ·   ${g.monthShort} ${g.dayNums.join('/')}   ·   ${g.timeLabel}`);
       } else {
         const it = entry.item;
-        lines.push(`${it.dayName}, ${it.monthShort} ${it.dayNum}  ·  ${it.timeLabel}`);
+        lines.push(`${it.dayName}   ·   ${it.monthShort} ${it.dayNum}   ·   ${it.timeLabel}`);
       }
     });
 
@@ -4207,7 +4207,7 @@
         }
       }
       const lines = formatAgentEmailShiftLines(shiftsByAgent.get(name) || []).join('\n');
-      sections.push(`${toUnicodeBold(name)}\n${lines}\n___`);
+      sections.push(`${toUnicodeBold(name.toUpperCase())}\n${lines}\n___`);
     });
 
     const subject = `Floor Schedule — ${MONTHS[state.month]}`;
