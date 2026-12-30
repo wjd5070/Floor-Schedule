@@ -136,7 +136,7 @@
     }
   }
 
-  select, input[type="text"], input[type="date"] {
+  select, input[type="text"], input[type="email"], input[type="date"] {
     background: var(--surface);
     color: var(--text);
     border: 1px solid var(--border);
@@ -1010,6 +1010,32 @@
     color: #b45309;
   }
 
+  .email-warn-box {
+    display: none;
+    background: var(--warn-soft);
+    border: 1px solid var(--warn-border);
+    color: var(--warn-text);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12px;
+    line-height: 1.45;
+    margin-bottom: 10px;
+    white-space: pre-line;
+  }
+  .email-warn-box.show { display: block; }
+  .email-closures-note {
+    display: none;
+    font-size: 12px;
+    color: var(--text-secondary);
+    background: var(--surface-soft);
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    padding: 7px 10px;
+    margin-bottom: 10px;
+    line-height: 1.4;
+  }
+  .email-closures-note.show { display: block; }
+
   .modal-actions {
     display: flex;
     justify-content: flex-end;
@@ -1173,6 +1199,7 @@
       <button class="tab-btn active" data-tab="calendar">📅 Calendar</button>
       <button class="tab-btn" data-tab="roster">👥 Roster</button>
       <button class="tab-btn" data-tab="holidays">🏛️ Holidays</button>
+      <button id="emailScheduleBtn" class="btn btn-sm" type="button">✉️ Email Schedule</button>
     </div>
 
     <div class="topbar-center">
@@ -1340,6 +1367,34 @@
   </div>
 </div>
 
+<!-- EMAIL SCHEDULE MODAL -->
+<div id="emailModal" class="modal-backdrop no-print">
+  <div class="modal-card" style="max-width:560px;">
+    <h3 id="emailModalTitle">Email Schedule</h3>
+    <div id="emailModalSub" class="modal-sub"></div>
+    <div id="emailModalWarnings" class="email-warn-box"></div>
+    <div id="emailModalClosures" class="email-closures-note"></div>
+    <div style="margin-bottom:10px;">
+      <div class="excl-label">CC (Scheduled Agents)</div>
+      <textarea id="emailCcText" rows="3" readonly style="width:100%; font-family:inherit; font-size:12.5px; border:1px solid var(--border); border-radius:8px; padding:8px; background:var(--surface-soft); color:var(--text);"></textarea>
+    </div>
+    <div>
+      <div class="excl-label">Message Body</div>
+      <textarea id="emailBodyText" rows="12" style="width:100%; font-family:inherit; font-size:12.5px; border:1px solid var(--border); border-radius:8px; padding:8px; color:var(--text);"></textarea>
+    </div>
+    <div class="modal-actions" style="justify-content:space-between; flex-wrap:wrap;">
+      <div style="display:flex; gap:8px;">
+        <button id="copyEmailCcBtn" class="btn btn-sm" type="button">Copy CC</button>
+        <button id="copyEmailBodyBtn" class="btn btn-sm" type="button">Copy Body</button>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button id="openGmailBtn" class="btn btn-primary btn-sm" type="button">Open in Gmail</button>
+        <button id="closeEmailModalBtn" class="btn btn-sm" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast no-print"></div>
 
 <script>
@@ -1359,7 +1414,7 @@
   const MAX_UNDO = 25;
   const MIN_YEAR = Math.max(2027, new Date().getFullYear());
 
-  const DEFAULT_ROSTER = [{"id": "ag_1", "name": "Dana Abate", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_2", "name": "Cathy Agan", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_3", "name": "Jessica Andrews", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_4", "name": "Bob Badolato", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_5", "name": "Mary Ball", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_6", "name": "Claire Barone", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_7", "name": "Mary Beale", "active": true, "excludeDays": ["Monday", "Friday"], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_8", "name": "Lavinia Beulah", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_9", "name": "Elizabeth Bewley", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_10", "name": "Genevieve Biscardi", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_11", "name": "Laura Blenman", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_12", "name": "Nadia Botros", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_13", "name": "Fred Brenes", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_14", "name": "Mark Bruton", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_15", "name": "Patricia Cardamone", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_16", "name": "Joanne Carey-Stewart", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_17", "name": "Alison Centrone", "active": true, "excludeDays": ["Monday"], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_18", "name": "Adria Charles", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_19", "name": "Shelby Charles", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_20", "name": "Carly Childers", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_21", "name": "Alexis Cicala", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_22", "name": "Andrea Connors", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_23", "name": "Michael Jr Contino", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_24", "name": "Mike Contino", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_25", "name": "Grace Cortellini", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_26", "name": "Steve D'Antonio", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_27", "name": "June Duffy", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_28", "name": "Tricia Endres", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_29", "name": "Perri Evanson", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_30", "name": "Paula Ferrara-Garcia", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_31", "name": "JoAnn Furey", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_32", "name": "Pam Gabriel", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_33", "name": "Sherry Gallo", "active": true, "excludeDays": ["Monday", "Tuesday", "Thursday", "Friday"], "excludeShifts": [], "excludeDates": [], "wedLock": true}, {"id": "ag_34", "name": "Fernando Gallard", "active": true, "excludeDays": [], "excludeShifts": [1, 2], "excludeDates": [], "wedLock": false}, {"id": "ag_35", "name": "Becky Hansen", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_36", "name": "Chrissy Higgins", "active": true, "excludeDays": [], "excludeShifts": [0, 1], "excludeDates": [], "wedLock": false}, {"id": "ag_37", "name": "Sandy Hoban", "active": true, "excludeDays": ["Monday"], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_38", "name": "Suzy Hoyle", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_39", "name": "Hugo Hur", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_40", "name": "Carmine Iaccarino", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_41", "name": "Marisa Kaneda", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_42", "name": "Lee Kernen", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_43", "name": "Alyssa Kintsche", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_44", "name": "Candace Lawson", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_45", "name": "Norie Lessig", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_46", "name": "Jeanne Maillet", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_47", "name": "Caitlin Manzo", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_48", "name": "Charlotte Martin", "active": true, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_49", "name": "Anita Martinelli", "active": true, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_50", "name": "Janis Martinicchio", "active": true, "excludeDays": ["Wednesday", "Tuesday", "Friday"], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_51", "name": "J. Vince May", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_52", "name": "Sandra McCulley", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_53", "name": "Lana Morelli", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_54", "name": "Allegra Muhammad", "active": true, "excludeDays": ["Monday", "Wednesday", "Friday"], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_55", "name": "Sue Olshefski", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_56", "name": "Susan Orloff", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_57", "name": "Phyllis Palo", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_58", "name": "Jamilah Perry", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_59", "name": "Reuben Rath", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_60", "name": "Rayme Rempfer", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_61", "name": "Nicole Ritchie", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_62", "name": "Lynn Romolini", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_63", "name": "Nicolas Romolini", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_64", "name": "Christopher Rose", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_65", "name": "Melinda Rose", "active": true, "excludeDays": ["Tuesday", "Thursday"], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_66", "name": "Matt Russo", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_67", "name": "Carolyn Sabatelli", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_68", "name": "Lisa Schatz", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_69", "name": "Gary Scheivert", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_70", "name": "Kurt Scheivert", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_71", "name": "Saundra Shepard", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_72", "name": "Michael Spennato", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_73", "name": "Gwen Skalish", "active": true, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_74", "name": "Steven Skalish", "active": true, "excludeDays": [], "excludeShifts": [0, 2], "excludeDates": [], "wedLock": false}, {"id": "ag_75", "name": "Dylan Terenick", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_76", "name": "Calvin Tran", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_77", "name": "Cheri Turnquest", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_78", "name": "Justice Wallace", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_79", "name": "Lee Warren", "active": true, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_80", "name": "Jeff Webb", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_81", "name": "Donna Wheaton", "active": true, "excludeDays": ["Monday", "Tuesday", "Thursday"], "excludeShifts": [0], "excludeDates": [], "wedLock": false}, {"id": "ag_82", "name": "Barry Wright", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_83", "name": "Matthew Zaiss", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_84", "name": "Katherine Zimmerman", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}];
+  const DEFAULT_ROSTER = [{"id": "ag_1", "name": "Dana Abate", "email": "dana.abate@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_2", "name": "Cathy Agan", "email": "cathy.agan@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_4", "name": "Bob Badolato", "email": "bob.badolato@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_5", "name": "Mary Batt", "email": "mary.batt@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_6", "name": "Claire Barone", "email": "claire.barone@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_7", "name": "Mary Beale", "email": "mary.beale@foxroach.com", "active": true, "excludeDays": ["Monday", "Friday"], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_8", "name": "Lavinia Beulah", "email": "lavinia.beulah@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_9", "name": "Elizabeth Bewley", "email": "elizabeth.bewley@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_10", "name": "Genevieve Biscardi", "email": "genevieve.biscardi@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_11", "name": "Laura Blenman", "email": "laura.blenman@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_12", "name": "Nadia Botros", "email": "thecaringrealtor@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_13", "name": "Fred Brenes", "email": "manfredrealtor@gmail.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_14", "name": "Mark Bruton", "email": "mark.bruton@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_16", "name": "Joanne Carey-Stewart", "email": "stewart.joanne@comcast.net", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_17", "name": "Alison Centrone", "email": "alison.centrone@foxroach.com", "active": true, "excludeDays": ["Monday"], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_18", "name": "Adria Charles", "email": "adria.charles@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_19", "name": "Shelby Charles", "email": "shelby@shelbycharles.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_20", "name": "Carly Childers", "email": "carly.childers@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_21", "name": "Alexis Cicala", "email": "alexis.cicala@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_22", "name": "Andrea Connors", "email": "andrea.connors@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_23", "name": "Michael Jr Contino", "email": "michael.contino@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_24", "name": "Mike Contino", "email": "mike.contino@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_25", "name": "Grace Cortellini", "email": "grace.cortellini@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_26", "name": "Steve D'Antonio", "email": "steve.dantonio@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_27", "name": "June Duffy", "email": "june.duffy@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_28", "name": "Tricia Endres", "email": "tricia.endres@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_29", "name": "Perri Evanson", "email": "paevanson@comcast.net", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_30", "name": "Paula Ferrara-Garcia", "email": "paula.ferraragarcia@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_31", "name": "JoAnn Furey", "email": "joannfurey@comcast.net", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_32", "name": "Pam Gabriel", "email": "pam.gabriel@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_33", "name": "Sherry Gallo", "email": "sherry.gallo@foxroach.com", "active": true, "excludeDays": ["Monday", "Tuesday", "Thursday", "Friday"], "excludeShifts": [], "excludeDates": [], "wedLock": true}, {"id": "ag_34", "name": "Fernando Gallard", "email": "fernando.gallard@foxroach.com", "active": true, "excludeDays": [], "excludeShifts": [1, 2], "excludeDates": [], "wedLock": false}, {"id": "ag_35", "name": "Becky Hansen", "email": "becky.hansen@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_36", "name": "Chrissy Higgins", "email": "chrissy.higgins@foxroach.com", "active": true, "excludeDays": [], "excludeShifts": [0, 1], "excludeDates": [], "wedLock": false}, {"id": "ag_37", "name": "Sandy Hoban", "email": "sandy.hoban@foxroach.com", "active": true, "excludeDays": ["Monday"], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_38", "name": "Suzy Hoyle", "email": "suzy.hoyle@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_39", "name": "Hugo Hur", "email": "hugo.hur@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_40", "name": "Carmine Iaccarino", "email": "carmine.iaccarino@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_41", "name": "Marisa Kaneda", "email": "mlkaneda@aol.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_42", "name": "Lee Kernen", "email": "lee.kernen@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_43", "name": "Alyssa Kintsche", "email": "alyssa.kintsche@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_44", "name": "Candace Lawson", "email": "candace@vincemayteam.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_45", "name": "Norie Lessig", "email": "norie.lessig@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_46", "name": "Jeanne Maillet", "email": "jeanne.maillet@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_47", "name": "Caitlin Manzo", "email": "caittozer@yahoo.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_48", "name": "Charlotte Martin", "email": "charlotte.martin@foxroach.com", "active": true, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_49", "name": "Anita Martinelli", "email": "anita.martinelli@foxroach.com", "active": true, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_50", "name": "Janis Martinicchio", "email": "janis.martinicchio@foxroach.com", "active": true, "excludeDays": ["Wednesday", "Tuesday", "Friday"], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_51", "name": "J. Vince May", "email": "vince@vincemayteam.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_52", "name": "Sandra McCulley", "email": "sandra.mcculley@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_53", "name": "Lana Morelli", "email": "lana.morelli@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_54", "name": "Allegra Muhammad", "email": "allegra.muhammad@foxroach.com", "active": true, "excludeDays": ["Monday", "Wednesday", "Friday"], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_55", "name": "Sue Olshefski", "email": "sue.olshefski@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_56", "name": "Susan Orloff", "email": "sue.orloff@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_58", "name": "Jamilah Perry", "email": "jamilah.perry@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_59", "name": "Reuben Rath", "email": "reuben.rath@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_60", "name": "Rayme Rempfer", "email": "rayme.rempfer@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_61", "name": "Nicole Ritchie", "email": "nicole.ritchie@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_62", "name": "Lynn Romolini", "email": "lynn.romolini@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_63", "name": "Nicolas Romolini", "email": "nicolas.romolini@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_64", "name": "Christopher Rose", "email": "christopher.rose@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_65", "name": "Melinda Rose", "email": "melinda.rose@foxroach.com", "active": true, "excludeDays": ["Tuesday", "Thursday"], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_66", "name": "Matt Russo", "email": "matt.russo@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_68", "name": "Lisa Schatz", "email": "lisa.schatz@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_69", "name": "Gary Scheivert", "email": "Gary@garyscheivert.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_70", "name": "Kurt Scheivert", "email": "kurt.scheivert@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_71", "name": "Saundra Shepard", "email": "saundra.shepard@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_72", "name": "Michael Spennato", "email": "michael.spennato@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_73", "name": "Gwen Skalish", "email": "gwen.skalish@foxroach.com", "active": true, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_74", "name": "Steven Skalish", "email": "steve.skalish@foxroach.com", "active": true, "excludeDays": [], "excludeShifts": [0, 2], "excludeDates": [], "wedLock": false}, {"id": "ag_75", "name": "Dylan Terenick", "email": "dylan.terenick@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_76", "name": "Calvin Tran", "email": "calvin.tran@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_77", "name": "Cheri Turnquest", "email": "cheri.turnquest@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_78", "name": "Justice Wallace", "email": "justice.wallace@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_79", "name": "Lee Warren", "email": "lee.warren@foxroach.com", "active": true, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_80", "name": "Jeff Webb", "email": "jeff.webb@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_81", "name": "Donna Wheaton", "email": "donna.wheaton@foxroach.com", "active": true, "excludeDays": ["Monday", "Tuesday", "Thursday"], "excludeShifts": [0], "excludeDates": [], "wedLock": false}, {"id": "ag_83", "name": "Matthew Zaiss", "email": "matt.zaiss@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}, {"id": "ag_84", "name": "Katherine Zimmerman", "email": "katherine.zimmerman@foxroach.com", "active": false, "excludeDays": [], "excludeShifts": [], "excludeDates": [], "wedLock": false}];
 
   // Optional custom company holidays added on GitHub (merged automatically into existing browsers)
   // Example: '2027-03-17': { name: 'Office Retreat', type: 'full' }
@@ -1644,6 +1699,8 @@
       existingRoster.push({
         id: def.id || ('ag_def_' + lower.replace(/[^a-z0-9]/g, '_')),
         name: cleanName,
+        email: def.email || '',
+        emailCleared: false,
         active: Boolean(def.active),
         excludeDays: Array.isArray(def.excludeDays) ? def.excludeDays.slice() : [],
         excludeShifts: Array.isArray(def.excludeShifts) ? def.excludeShifts.slice() : [],
@@ -1717,20 +1774,38 @@
 
       const deletedDefaultNames = (loaded.deletedDefaultNames && typeof loaded.deletedDefaultNames === 'object')
         ? { ...loaded.deletedDefaultNames } : {};
+      ['jessica andrews', 'patricia cardamone', 'phyllis palo', 'carolyn sabatelli', 'barry wright', 'mary ball'].forEach(n => {
+        deletedDefaultNames[n] = true;
+      });
       const deletedHolidays = (loaded.deletedHolidays && typeof loaded.deletedHolidays === 'object')
         ? { ...loaded.deletedHolidays } : {};
       prunePastDeletedHolidays(deletedHolidays);
 
-      const roster = loaded.roster.map(a => ({
-        id: a.id || ('ag_' + Math.random().toString(36).slice(2, 9)),
-        name: normalizeName(a.name),
-        active: Boolean(a.active),
-        excludeDays: Array.isArray(a.excludeDays) ? a.excludeDays.slice() : [],
-        excludeShifts: Array.isArray(a.excludeShifts) ? a.excludeShifts.slice() : [],
-        excludeWeeks: normalizeExcludeWeeks(a.excludeWeeks, yrRaw, mo),
-        excludeDates: Array.isArray(a.excludeDates) ? a.excludeDates.slice() : [],
-        wedLock: Boolean(a.wedLock)
-      })).filter(a => a.name);
+      const defaultEmailByLower = {};
+      DEFAULT_ROSTER.forEach(d => {
+        if (d.email) defaultEmailByLower[normalizeName(d.name).toLowerCase()] = d.email;
+      });
+      const roster = loaded.roster
+        .map(a => {
+          let nm = normalizeName(a.name);
+          if (nm.toLowerCase() === 'mary ball') nm = 'Mary Batt';
+          const emailCleared = Boolean(a.emailCleared);
+          const savedEmail = typeof a.email === 'string' ? a.email.trim() : '';
+          const email = emailCleared ? '' : (savedEmail || defaultEmailByLower[nm.toLowerCase()] || '');
+          return {
+            id: a.id || ('ag_' + Math.random().toString(36).slice(2, 9)),
+            name: nm,
+            email,
+            emailCleared,
+            active: Boolean(a.active),
+            excludeDays: Array.isArray(a.excludeDays) ? a.excludeDays.slice() : [],
+            excludeShifts: Array.isArray(a.excludeShifts) ? a.excludeShifts.slice() : [],
+            excludeWeeks: normalizeExcludeWeeks(a.excludeWeeks, yrRaw, mo),
+            excludeDates: Array.isArray(a.excludeDates) ? a.excludeDates.slice() : [],
+            wedLock: Boolean(a.wedLock)
+          };
+        })
+        .filter(a => a.name && !deletedDefaultNames[a.name.toLowerCase()]);
 
       // Push newly added GitHub default roster entries without overwriting existing settings
       const addedRosterCount = mergeDefaultRoster(roster, deletedDefaultNames);
@@ -1776,6 +1851,7 @@
     const roster = DEFAULT_ROSTER.map(a => ({
       ...a,
       name: normalizeName(a.name),
+      emailCleared: false,
       excludeDays: Array.isArray(a.excludeDays) ? a.excludeDays.slice() : [],
       excludeShifts: Array.isArray(a.excludeShifts) ? a.excludeShifts.slice() : [],
       excludeWeeks: [],
@@ -3109,6 +3185,30 @@
       secLock.appendChild(lockWrap);
       body.appendChild(secLock);
     }
+
+    // Email (hidden from main Roster table, editable here for Email Schedule CC)
+    const secEmail = document.createElement('div');
+    secEmail.className = 'excl-section';
+    secEmail.innerHTML = '<div class="excl-label">Email (for Email Schedule CC)</div>';
+    const emailInput = document.createElement('input');
+    emailInput.type = 'email';
+    emailInput.value = agent.email || '';
+    emailInput.placeholder = 'agent@foxroach.com';
+    emailInput.style.width = '100%';
+    const syncEmailBorder = () => {
+      const v = emailInput.value.trim();
+      emailInput.style.borderColor = (v && !isValidEmail(v)) ? 'var(--danger)' : '';
+    };
+    syncEmailBorder();
+    emailInput.addEventListener('input', () => {
+      const trimmed = emailInput.value.trim();
+      agent.email = trimmed;
+      agent.emailCleared = (trimmed === '');
+      syncEmailBorder();
+      saveState();
+    });
+    secEmail.appendChild(emailInput);
+    body.appendChild(secEmail);
   }
 
   function populateHolidayYearFilter() {
@@ -3709,6 +3809,7 @@
     if (e.key === 'Escape') {
       if (swapSource) { cancelSwapMode(); renderCalendar(); }
       document.getElementById('dialogModal').classList.remove('open');
+      document.getElementById('emailModal').classList.remove('open');
       document.getElementById('pickerModal').classList.remove('open');
       if (popover.classList.contains('open')) {
         popover.classList.remove('open');
@@ -3745,6 +3846,8 @@
       state.roster.push({
         id: 'ag_' + Date.now(),
         name: cleanName,
+        email: '',
+        emailCleared: false,
         active: true,
         excludeDays: [],
         excludeShifts: [],
@@ -3837,6 +3940,209 @@
   });
   document.getElementById('dialogModal').addEventListener('click', e => {
     if (e.target.id === 'dialogModal') document.getElementById('dialogModal').classList.remove('open');
+  });
+
+
+  // ================= EMAIL SCHEDULE (GMAIL COMPOSE + CLIPBOARD FALLBACK) =================
+  const GMAIL_URL_WARN_LIMIT = 7500;
+  let activeEmailMeta = null;
+
+  function isValidEmail(str) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(str || '').trim());
+  }
+
+  function buildGmailComposeUrl(cc, subject, body) {
+    return (
+      'https://mail.google.com/mail/?view=cm&fs=1' +
+      '&cc=' + encodeURIComponent(cc) +
+      '&su=' + encodeURIComponent(subject) +
+      '&body=' + encodeURIComponent(body)
+    );
+  }
+
+  function buildMonthEmailData() {
+    const weeks = getMonthGridWeeks(state.year, state.month);
+    const shiftsByAgent = new Map();
+    const closures = [];
+
+    weeks.forEach(week => {
+      week.forEach(day => {
+        if (!day.inMonth) return;
+        const hol = getHoliday(day.iso);
+        const dtStr = `${DAY_SHORT[day.dayIdx]} ${SHORT_MONTHS[day.date.getMonth()]} ${day.date.getDate()}`;
+        if (hol) {
+          closures.push(`${dtStr}: ${hol.name} (${hol.type === 'half' ? 'Half Day' : 'Closed'})`);
+        }
+        const slots = Array.isArray(state.currentGrid[day.iso]) ? state.currentGrid[day.iso] : ['', '', ''];
+        for (let si = 0; si < 3; si++) {
+          if (hol && hol.type === 'full' && !state.pinnedSlots[slotKey(day.iso, si)]) continue;
+          const val = slots[si] || '';
+          if (!isAgentNameValue(val)) continue;
+          if (!shiftsByAgent.has(val)) shiftsByAgent.set(val, []);
+          shiftsByAgent.get(val).push(`${dtStr} (${SHIFT_SHORT[si]})`);
+        }
+      });
+    });
+
+    const names = Array.from(shiftsByAgent.keys()).sort((a, b) => compareByLastName(a, b));
+    const ccEmails = [];
+    const seenCcLower = new Set();
+    const missingEmails = [];
+    const invalidEmails = [];
+    const sections = [];
+
+    names.forEach(name => {
+      const agent = findAgentByName(name);
+      const em = agent && agent.email ? agent.email.trim() : '';
+      if (!em) {
+        missingEmails.push(name);
+      } else if (!isValidEmail(em)) {
+        invalidEmails.push(`${name} (${em})`);
+      } else {
+        const lowerEm = em.toLowerCase();
+        if (!seenCcLower.has(lowerEm)) {
+          seenCcLower.add(lowerEm);
+          ccEmails.push(em);
+        }
+      }
+      const lines = (shiftsByAgent.get(name) || []).map(s => `- ${s}`).join('\n');
+      sections.push(`${name}\n${lines}`);
+    });
+
+    const subject = `Floor Schedule — ${MONTHS[state.month]} ${state.year}`;
+    const body = [
+      'Hi everyone,',
+      '',
+      `Here is the floor schedule for ${MONTHS[state.month]} ${state.year}:`,
+      '',
+      sections.join('\n\n'),
+      '',
+      'Thanks,'
+    ].join('\n');
+
+    const ccStr = ccEmails.join(', ');
+    const validation = validateMonthSchedule(state.currentGrid, state.year, state.month);
+
+    return {
+      names,
+      ccEmails,
+      ccStr,
+      subject,
+      body,
+      missingEmails,
+      invalidEmails,
+      closures,
+      validation
+    };
+  }
+
+  function updateEmailModalWarnings() {
+    if (!activeEmailMeta) return;
+    const cc = document.getElementById('emailCcText').value.trim();
+    const body = document.getElementById('emailBodyText').value;
+    const urlLen = buildGmailComposeUrl(cc, activeEmailMeta.subject, body).length;
+
+    const warnLines = [];
+    if (activeEmailMeta.validation.unfilled > 0) {
+      const n = activeEmailMeta.validation.unfilled;
+      warnLines.push(`• ${n} UNFILLED shift${n === 1 ? '' : 's'} still on the calendar.`);
+    }
+    if (activeEmailMeta.validation.warnings > 0) {
+      const n = activeEmailMeta.validation.warnings;
+      warnLines.push(`• ${n} schedule conflict${n === 1 ? '' : 's'} (inactive agent, double-booking, or exclusion).`);
+    }
+    if (activeEmailMeta.missingEmails.length > 0) {
+      warnLines.push(`• Missing email (not in CC): ${activeEmailMeta.missingEmails.join(', ')}.`);
+    }
+    if (activeEmailMeta.invalidEmails.length > 0) {
+      warnLines.push(`• Invalid email skipped from CC: ${activeEmailMeta.invalidEmails.join(', ')}.`);
+    }
+    if (urlLen > GMAIL_URL_WARN_LIMIT) {
+      warnLines.push(`• Draft exceeds Gmail's URL length limit (${urlLen.toLocaleString()} chars) — use Copy Body if Gmail truncates it.`);
+    }
+
+    const warnBox = document.getElementById('emailModalWarnings');
+    if (warnLines.length > 0) {
+      warnBox.textContent = warnLines.join('\n');
+      warnBox.classList.add('show');
+    } else {
+      warnBox.textContent = '';
+      warnBox.classList.remove('show');
+    }
+  }
+
+  function openEmailScheduleModal() {
+    const data = buildMonthEmailData();
+    if (data.names.length === 0) {
+      showAlert('No Shifts Scheduled', `There are no assigned agent shifts on ${MONTHS[state.month]} ${state.year} yet.`);
+      return;
+    }
+
+    activeEmailMeta = data;
+    document.getElementById('emailModalTitle').textContent = `Email Schedule — ${MONTHS[state.month]} ${state.year}`;
+    document.getElementById('emailModalSub').textContent =
+      `${data.names.length} scheduled agent${data.names.length === 1 ? '' : 's'} • ${data.ccEmails.length} CC address${data.ccEmails.length === 1 ? '' : 'es'}`;
+
+    const closuresBox = document.getElementById('emailModalClosures');
+    if (data.closures.length > 0) {
+      closuresBox.textContent = `Month closures: ${data.closures.join(' • ')}`;
+      closuresBox.classList.add('show');
+    } else {
+      closuresBox.textContent = '';
+      closuresBox.classList.remove('show');
+    }
+
+    document.getElementById('emailCcText').value = data.ccStr;
+    document.getElementById('emailBodyText').value = data.body;
+    updateEmailModalWarnings();
+    document.getElementById('emailModal').classList.add('open');
+  }
+
+  function copyTextToClipboard(text, label) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(
+        () => showToast(`Copied ${label} to clipboard.`, 'success'),
+        () => showToast(`Could not copy ${label}.`, 'warn')
+      );
+    } else {
+      showToast(`Select and copy ${label} manually.`, 'warn');
+    }
+  }
+
+  document.getElementById('emailScheduleBtn').addEventListener('click', openEmailScheduleModal);
+  document.getElementById('emailBodyText').addEventListener('input', updateEmailModalWarnings);
+  document.getElementById('copyEmailCcBtn').addEventListener('click', () => {
+    copyTextToClipboard(document.getElementById('emailCcText').value, 'CC list');
+  });
+  document.getElementById('copyEmailBodyBtn').addEventListener('click', () => {
+    copyTextToClipboard(document.getElementById('emailBodyText').value, 'email body');
+  });
+  document.getElementById('openGmailBtn').addEventListener('click', () => {
+    const cc = document.getElementById('emailCcText').value.trim();
+    const subj = `Floor Schedule — ${MONTHS[state.month]} ${state.year}`;
+    const body = document.getElementById('emailBodyText').value;
+    const url = buildGmailComposeUrl(cc, subj, body);
+    updateEmailModalWarnings();
+
+    const a = document.createElement('a');
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+
+    if (url.length > GMAIL_URL_WARN_LIMIT) {
+      showToast('Attempted to open Gmail, but this draft is long and may be truncated — use Copy Body if needed.', 'warn');
+    } else {
+      showToast('Attempted to open Gmail compose window. If blocked, use Copy CC and Copy Body.');
+    }
+  });
+  document.getElementById('closeEmailModalBtn').addEventListener('click', () => {
+    document.getElementById('emailModal').classList.remove('open');
+  });
+  document.getElementById('emailModal').addEventListener('click', e => {
+    if (e.target.id === 'emailModal') document.getElementById('emailModal').classList.remove('open');
   });
 
   if (!initPrintOnlyModeIfRequested()) {
