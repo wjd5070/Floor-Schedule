@@ -1393,8 +1393,7 @@
 <!-- AGENT EXCLUSIONS MODAL -->
 <div id="exclusionsModal" class="modal-backdrop no-print">
   <div class="modal-card excl-modal-card">
-    <h3 id="exclTitle">Edit Agent</h3>
-    <div id="exclSub" class="modal-sub">Update scheduling exclusions or email address for this agent.</div>
+    <h3 id="exclTitle" style="margin-bottom:10px;">Agent</h3>
     <div id="exclBody"></div>
     <div class="modal-actions">
       <button id="exclDoneBtn" class="btn btn-primary" type="button">Done</button>
@@ -1426,6 +1425,32 @@
     <div class="modal-actions">
       <button id="dialogCancel" class="btn">Cancel</button>
       <button id="dialogOk" class="btn btn-primary">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD AGENT MODAL -->
+<div id="addAgentModal" class="modal-backdrop no-print">
+  <div class="modal-card">
+    <h3>Add Agent</h3>
+    <div id="addAgentError" class="email-warn-box" style="margin-top:8px;"></div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;">
+      <div>
+        <div class="excl-label">First Name</div>
+        <input type="text" id="addAgentFirst" style="width:100%;" placeholder="First name" autocomplete="off" />
+      </div>
+      <div>
+        <div class="excl-label">Last Name</div>
+        <input type="text" id="addAgentLast" style="width:100%;" placeholder="Last name" autocomplete="off" />
+      </div>
+    </div>
+    <div style="margin-top:10px;">
+      <div class="excl-label">Email Address</div>
+      <input type="email" id="addAgentEmail" style="width:100%;" placeholder="agent@foxroach.com" autocomplete="off" />
+    </div>
+    <div class="modal-actions">
+      <button id="addAgentCancel" class="btn" type="button">Cancel</button>
+      <button id="addAgentSave" class="btn btn-primary" type="button">Add Agent</button>
     </div>
   </div>
 </div>
@@ -2467,12 +2492,6 @@
       showToast(`⚠️ Schedule ready with ${parts.join(' and ')} — review highlighted slots or exclusions.`, 'warn');
     } else if (isBackfillMode) {
       showToast(`Filled ${openSlots.length} cleared shift${openSlots.length === 1 ? '' : 's'} without changing the rest of the calendar.`, 'success');
-    } else {
-      const notes = [];
-      if (preservedCount > 0) notes.push(`kept ${preservedCount} manual edit${preservedCount === 1 ? '' : 's'}`);
-      if (droppedInactivePins > 0) notes.push(`replaced ${droppedInactivePins} unchecked/removed pin${droppedInactivePins === 1 ? '' : 's'}`);
-      const suffix = notes.length ? ` (${notes.join(', ')})` : '';
-      showToast(`Generated balanced schedule for ${MONTHS[state.month]} ${state.year}${suffix}.`, 'success');
     }
   }
 
@@ -3240,7 +3259,7 @@
     const agent = activeExclAgent;
     if (!Array.isArray(agent.excludeWeeks)) agent.excludeWeeks = [];
 
-    document.getElementById('exclTitle').textContent = `Edit — ${agent.name}`;
+    document.getElementById('exclTitle').textContent = agent.name;
     const body = document.getElementById('exclBody');
     body.innerHTML = '';
 
@@ -4025,6 +4044,7 @@
       if (swapSource) { cancelSwapMode(); renderCalendar(); }
       document.getElementById('dialogModal').classList.remove('open');
       document.getElementById('pickerModal').classList.remove('open');
+      document.getElementById('addAgentModal').classList.remove('open');
       if (popover.classList.contains('open')) {
         popover.classList.remove('open');
       } else {
@@ -4048,31 +4068,84 @@
     renderRoster();
   });
 
+  const addAgentModal = document.getElementById('addAgentModal');
+  const addAgentFirst = document.getElementById('addAgentFirst');
+  const addAgentLast = document.getElementById('addAgentLast');
+  const addAgentEmail = document.getElementById('addAgentEmail');
+  const addAgentError = document.getElementById('addAgentError');
+
+  function closeAddAgentModal() {
+    addAgentModal.classList.remove('open');
+  }
+
+  function submitAddAgent() {
+    const first = normalizeName(addAgentFirst.value);
+    const last = normalizeName(addAgentLast.value);
+    const email = addAgentEmail.value.trim();
+
+    if (!first || !last) {
+      addAgentError.textContent = 'Please enter both a first name and a last name.';
+      addAgentError.classList.add('show');
+      (!first ? addAgentFirst : addAgentLast).focus();
+      return;
+    }
+    if (email && !isValidEmail(email)) {
+      addAgentError.textContent = 'Please enter a valid email address (or leave it blank).';
+      addAgentError.classList.add('show');
+      addAgentEmail.focus();
+      return;
+    }
+
+    const cleanName = `${first} ${last}`;
+    const lower = cleanName.toLowerCase();
+    if (state.roster.some(a => normalizeName(a.name).toLowerCase() === lower)) {
+      addAgentError.textContent = `"${cleanName}" is already on the roster.`;
+      addAgentError.classList.add('show');
+      addAgentFirst.focus();
+      return;
+    }
+
+    delete state.deletedDefaultNames[lower];
+    state.roster.push({
+      id: 'ag_' + Date.now(),
+      name: cleanName,
+      email,
+      emailCleared: false,
+      active: true,
+      excludeDays: [],
+      excludeShifts: [],
+      excludeWeeks: [],
+      excludeDates: [],
+      wedLock: false
+    });
+    state.roster.sort((a, b) => compareByLastName(a.name, b.name));
+    closeAddAgentModal();
+    saveState();
+    renderAll();
+    showToast(`Added ${cleanName}.`, 'success');
+  }
+
   document.getElementById('addAgentBtn').addEventListener('click', () => {
-    showPrompt('Add Agent', 'Enter the agent\'s full name:', name => {
-      const cleanName = normalizeName(name);
-      const lower = cleanName.toLowerCase();
-      if (state.roster.some(a => normalizeName(a.name).toLowerCase() === lower)) {
-        showAlert('Duplicate Agent', `"${cleanName}" is already on the roster.`);
-        return;
+    addAgentFirst.value = '';
+    addAgentLast.value = '';
+    addAgentEmail.value = '';
+    addAgentError.textContent = '';
+    addAgentError.classList.remove('show');
+    addAgentModal.classList.add('open');
+    setTimeout(() => addAgentFirst.focus(), 50);
+  });
+
+  document.getElementById('addAgentCancel').addEventListener('click', closeAddAgentModal);
+  document.getElementById('addAgentSave').addEventListener('click', submitAddAgent);
+  addAgentModal.addEventListener('click', e => {
+    if (e.target.id === 'addAgentModal') closeAddAgentModal();
+  });
+  [addAgentFirst, addAgentLast, addAgentEmail].forEach(inp => {
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submitAddAgent();
       }
-      delete state.deletedDefaultNames[lower];
-      state.roster.push({
-        id: 'ag_' + Date.now(),
-        name: cleanName,
-        email: '',
-        emailCleared: false,
-        active: true,
-        excludeDays: [],
-        excludeShifts: [],
-        excludeWeeks: [],
-        excludeDates: [],
-        wedLock: false
-      });
-      state.roster.sort((a, b) => compareByLastName(a.name, b.name));
-      saveState();
-      renderAll();
-      showToast(`Added ${cleanName}.`, 'success');
     });
   });
 
